@@ -1,0 +1,164 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model audit_logs {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id     String?  @db.Uuid
+  action      String   @db.VarChar(50)
+  entity      String   @db.VarChar(50)
+  entity_id   String?  @db.Uuid
+  before_json Json?
+  after_json  Json?
+  metadata    Json?
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  users       users?   @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+model categories {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String     @unique @db.VarChar(100)
+  slug      String     @unique @db.VarChar(100)
+  icon      String     @db.VarChar(50)
+  color     String     @db.VarChar(20)
+  is_active Boolean    @default(true)
+  products  products[]
+}
+
+model forecasts {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  product_id       String    @unique @db.Uuid
+  generated_at     DateTime  @default(now()) @db.Timestamptz(6)
+  avg_daily_demand Decimal   @db.Decimal(10, 2)
+  lead_time_days   Int
+  safety_stock     Decimal   @db.Decimal(10, 2)
+  reorder_point    Decimal   @db.Decimal(10, 2)
+  recommended_qty  Int
+  recommended_date DateTime? @db.Date
+  data_sufficiency String    @db.VarChar(30)
+  method_version   String    @db.VarChar(50)
+  products         products  @relation(fields: [product_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([generated_at], map: "idx_forecasts_generated_at")
+}
+
+model product_suppliers {
+  product_id  String    @db.Uuid
+  supplier_id String    @db.Uuid
+  is_primary  Boolean   @default(true)
+  products    products  @relation(fields: [product_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  suppliers   suppliers @relation(fields: [supplier_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([product_id, supplier_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
+model products {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sku               String              @unique @db.VarChar(50)
+  name              String              @db.VarChar(150)
+  category_id       String              @db.Uuid
+  unit              String              @db.VarChar(30)
+  variant           String?             @db.VarChar(50)
+  cost_price        Int                 @default(0)
+  sell_price        Int                 @default(0)
+  current_stock     Int                 @default(0)
+  min_stock         Int                 @default(5)
+  icon              String              @db.VarChar(50)
+  color             String              @db.VarChar(20)
+  is_archived       Boolean             @default(false)
+  forecasts         forecasts?
+  product_suppliers product_suppliers[]
+  categories        categories          @relation(fields: [category_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  stock_movements   stock_movements[]
+  transaction_items transaction_items[]
+
+  @@index([name], map: "idx_products_name")
+}
+
+model settings {
+  key        String   @id @db.VarChar(100)
+  value      String
+  updated_at DateTime @default(now()) @db.Timestamptz(6)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model stock_movements {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  product_id   String   @db.Uuid
+  type         String   @db.VarChar(20)
+  qty_delta    Decimal  @db.Decimal(10, 2)
+  reference_id String?  @db.Uuid
+  reason       String?
+  user_id      String?  @db.Uuid
+  created_at   DateTime @default(now()) @db.Timestamptz(6)
+  products     products @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users        users?   @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([product_id, created_at], map: "idx_stock_movements_product_date")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model suppliers {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name              String              @db.VarChar(150)
+  contact           String?             @db.VarChar(50)
+  lead_time_days    Int
+  delivery_days     String?             @db.VarChar(100)
+  notes             String?
+  is_active         Boolean             @default(true)
+  product_suppliers product_suppliers[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model transaction_items {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  transaction_id String       @db.Uuid
+  product_id     String       @db.Uuid
+  qty            Decimal      @db.Decimal(10, 2)
+  unit_price     Int
+  cost_price     Int          @default(0)
+  subtotal       Int
+  products       products     @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  transactions   transactions @relation(fields: [transaction_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model transactions {
+  id                String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code              String              @unique @db.VarChar(50)
+  type              String              @db.VarChar(20)
+  source            String              @default("walk-in") @db.VarChar(20)
+  payment_method    String              @default("CASH") @db.VarChar(20)
+  status            String              @default("completed") @db.VarChar(20)
+  is_reconciled     Boolean             @default(false)
+  cashier_id        String?             @db.Uuid
+  total             Int                 @default(0)
+  void_reason       String?
+  created_at        DateTime            @default(now()) @db.Timestamptz(6)
+  transaction_items transaction_items[]
+  users             users?              @relation(fields: [cashier_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([created_at], map: "idx_transactions_created_at")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model users {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String            @db.VarChar(100)
+  username        String            @unique @db.VarChar(100)
+  password_hash   String
+  role            String            @db.VarChar(20)
+  is_active       Boolean           @default(true)
+  created_at      DateTime          @default(now()) @db.Timestamptz(6)
+  audit_logs      audit_logs[]
+  stock_movements stock_movements[]
+  transactions    transactions[]
+}

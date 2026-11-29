@@ -1,0 +1,315 @@
+"use client";
+
+import { useEffect, useState, useCallback } from "react";
+import { Search, Eye, Ban, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { Card, Button, Badge, Input, Label } from "@/components/ui/primitives";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { formatRupiah, formatDateTimeJakarta } from "@/lib/utils";
+
+interface TxRecord {
+  id: string;
+  code: string;
+  type: string;
+  source: string;
+  payment_method: string;
+  status: string;
+  total: number;
+  void_reason: string | null;
+  created_at: string;
+  users?: { name: string; username: string; role: string } | null;
+  transaction_items: Array<{
+    id: string;
+    qty: string | number;
+    unit_price: number;
+    subtotal: number;
+    products: { sku: string; name: string; unit: string };
+  }>;
+}
+
+export default function TransactionsPage() {
+  const [transactions, setTransactions] = useState<TxRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [q, setQ] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
+
+  const [selectedTx, setSelectedTx] = useState<TxRecord | null>(null);
+  const [voidReason, setVoidReason] = useState("");
+  const [voiding, setVoiding] = useState(false);
+
+  const loadTx = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      params.set("limit", "100");
+      if (q.trim()) params.set("q", q.trim());
+      if (statusFilter) params.set("status", statusFilter);
+      if (typeFilter) params.set("type", typeFilter);
+
+      const res = await fetch(`/api/transactions?${params.toString()}`, {
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const json = await res.json();
+        setTransactions(json.data ?? []);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [q, statusFilter, typeFilter]);
+
+  useEffect(() => {
+    loadTx();
+  }, [loadTx]);
+
+  async function handleVoid() {
+    if (!selectedTx) return;
+    if (voidReason.trim().length < 3) {
+      toast.error("Alasan pembatalan wajib diisi minimal 3 karakter.");
+      return;
+    }
+
+    setVoiding(true);
+    try {
+      const res = await fetch(`/api/transactions/${selectedTx.id}/void`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason: voidReason.trim() }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error ?? "Gagal membatalkan transaksi");
+        return;
+      }
+
+      toast.success("Transaksi dibatalkan (void) & stok otomatis dikembalikan.");
+      setSelectedTx(json.data);
+      setVoidReason("");
+      loadTx();
+    } finally {
+      setVoiding(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-bold text-slate-900">
+            Riwayat Transaksi
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Catatan transaksi bersifat append-only. Pembatalan dilakukan melalui
+            mekanisme Void/Reversal.
+          </p>
+        </div>
+        <Button variant="outline" size="sm" onClick={loadTx}>
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          Segarkan
+        </Button>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[220px] max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Input
+            placeholder="Cari kode transaksi, SKU, atau nama barang..."
+            className="pl-9"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
+        <select
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
+          className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"
+        >
+          <option value="">Semua Jenis</option>
+          <option value="sale">Penjualan (Sale)</option>
+          <option value="purchase">Kulakan (Purchase)</option>
+        </select>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"
+        >
+          <option value="">Semua Status</option>
+          <option value="completed">Selesai</option>
+          <option value="void">Dibatalkan (Void)</option>
+        </select>
+      </div>
+
+      {/* Table */}
+      <Card className="overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-100 bg-slate-50/70 text-xs text-slate-500">
+                <th className="px-4 py-3 font-medium">Kode &amp; Waktu</th>
+                <th className="px-4 py-3 font-medium">Jenis</th>
+                <th className="px-4 py-3 font-medium">Kanal / Bayar</th>
+                <th className="px-4 py-3 font-medium">Item</th>
+                <th className="px-4 py-3 font-medium">Status</th>
+                <th className="px-4 py-3 text-right font-medium">Total</th>
+                <th className="px-4 py-3 text-right font-medium">Detail</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                    Memuat transaksi...
+                  </td>
+                </tr>
+              ) : transactions.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                    Tidak ada transaksi yang cocok.
+                  </td>
+                </tr>
+              ) : (
+                transactions.map((tx) => (
+                  <tr
+                    key={tx.id}
+                    className="hover:bg-slate-50/80 cursor-pointer"
+                    onClick={() => {
+                      setSelectedTx(tx);
+                      setVoidReason("");
+                    }}
+                  >
+                    <td className="px-4 py-3">
+                      <p className="font-mono text-xs font-semibold text-slate-900">
+                        {tx.code}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        {formatDateTimeJakarta(tx.created_at)}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3 text-xs">
+                      <Badge variant={tx.type === "purchase" ? "info" : "default"}>
+                        {tx.type === "purchase" ? "Kulakan" : "Penjualan"}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-600">
+                      {tx.source} · {tx.payment_method}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-600 max-w-[200px] truncate">
+                      {tx.transaction_items
+                        .map((i) => `${i.products.name} (${Number(i.qty)})`)
+                        .join(", ")}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge
+                        variant={tx.status === "void" ? "danger" : "success"}
+                      >
+                        {tx.status === "void" ? "Void" : "Selesai"}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                      {formatRupiah(tx.total)}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Button size="icon" variant="ghost">
+                        <Eye className="h-4 w-4" />
+                      </Button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {/* Transaction Detail & Void Bottom Sheet */}
+      <BottomSheet
+        open={Boolean(selectedTx)}
+        onClose={() => setSelectedTx(null)}
+        title={selectedTx ? `Detail Transaksi ${selectedTx.code}` : ""}
+        description={
+          selectedTx
+            ? `${formatDateTimeJakarta(selectedTx.created_at)} · Kasir: ${
+                selectedTx.users?.name ?? "Sistem/Historis"
+              }`
+            : ""
+        }
+      >
+        {selectedTx && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge
+                variant={selectedTx.status === "void" ? "danger" : "success"}
+              >
+                {selectedTx.status === "void" ? "Dibatalkan (Void)" : "Selesai"}
+              </Badge>
+              <Badge variant="outline">{selectedTx.source}</Badge>
+              <Badge variant="outline">{selectedTx.payment_method}</Badge>
+            </div>
+
+            {selectedTx.void_reason && (
+              <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+                <strong>Alasan Void:</strong> {selectedTx.void_reason}
+              </div>
+            )}
+
+            <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 px-4">
+              {selectedTx.transaction_items.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between py-3 text-sm"
+                >
+                  <div>
+                    <p className="font-medium text-slate-900">
+                      {item.products.name}
+                    </p>
+                    <p className="font-mono text-xs text-slate-500">
+                      {item.products.sku} · {Number(item.qty)}{" "}
+                      {item.products.unit} × {formatRupiah(item.unit_price)}
+                    </p>
+                  </div>
+                  <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                    {formatRupiah(item.subtotal)}
+                  </span>
+                </div>
+              ))}
+              <div className="flex items-center justify-between py-3 font-bold">
+                <span>Total</span>
+                <span className="font-mono text-base text-primary tabular-nums">
+                  {formatRupiah(selectedTx.total)}
+                </span>
+              </div>
+            </div>
+
+            {selectedTx.type === "sale" && selectedTx.status === "completed" && (
+              <div className="rounded-2xl border border-red-200/80 bg-red-50/40 p-4 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-semibold text-red-700">
+                  <Ban className="h-4 w-4" />
+                  Batalkan Transaksi (Void &amp; Kembalikan Stok)
+                </div>
+                <div>
+                  <Label htmlFor="voidReason">Alasan Pembatalan (Wajib)</Label>
+                  <Input
+                    id="voidReason"
+                    placeholder="Contoh: Pembeli batal / salah input qty"
+                    value={voidReason}
+                    onChange={(e) => setVoidReason(e.target.value)}
+                  />
+                </div>
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={voiding}
+                  onClick={handleVoid}
+                >
+                  {voiding ? "Memproses Void..." : "Konfirmasi Void Transaksi"}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+      </BottomSheet>
+    </div>
+  );
+}
