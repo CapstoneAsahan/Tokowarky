@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Settings,
   ReceiptText,
+  Truck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types";
@@ -63,6 +64,14 @@ const ALL_ITEMS: RadialItem[] = [
     icon: ArrowDownUp,
     ownerOnly: true,
     color: "#D97706",
+  },
+  {
+    href: "/suppliers",
+    label: "Supplier & Jadwal Agen",
+    shortLabel: "Supplier",
+    icon: Truck,
+    ownerOnly: true,
+    color: "#EA580C",
   },
   {
     href: "/reports",

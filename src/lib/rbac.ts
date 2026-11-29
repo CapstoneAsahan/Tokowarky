@@ -4,6 +4,7 @@ import type { SessionUser, UserRole } from "@/types";
 
 export const OWNER_ONLY_PAGE_PREFIXES = [
   "/stock",
+  "/suppliers",
   "/reports",
   "/audit",
   "/settings",
