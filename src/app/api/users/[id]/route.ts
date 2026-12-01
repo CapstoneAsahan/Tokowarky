@@ -14,7 +14,7 @@ const updateUserSchema = z.object({
 
 export async function PATCH(
   request: NextRequest,
-  context: { params: Promise<{ id: string }> }
+  context: { params: Promise<{ id: string }> },
 ) {
   const { user, errorResponse } = await requireApiAuth(["owner"]);
   if (errorResponse) return errorResponse;
@@ -23,32 +23,42 @@ export async function PATCH(
   try {
     const before = await prisma.users.findUnique({
       where: { id },
-      select: { id: true, name: true, username: true, role: true, is_active: true },
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        role: true,
+        is_active: true,
+      },
     });
     if (!before) {
-      return NextResponse.json({ error: "Pengguna tidak ditemukan." }, { status: 404 });
+      return NextResponse.json(
+        { error: "Pengguna tidak ditemukan." },
+        { status: 404 },
+      );
     }
 
     const body = await request.json();
     const parsed = updateUserSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.errors[0]?.message ?? "Input tidak valid" },
-        { status: 400 }
+        { error: parsed.error.issues[0]?.message ?? "Input tidak valid" },
+        { status: 400 },
       );
     }
 
     if (id === user.id && parsed.data.is_active === false) {
       return NextResponse.json(
         { error: "Tidak dapat menonaktifkan akun sendiri yang sedang aktif." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
     const updateData: Record<string, unknown> = {};
     if (parsed.data.name !== undefined) updateData.name = parsed.data.name;
     if (parsed.data.role !== undefined) updateData.role = parsed.data.role;
-    if (parsed.data.is_active !== undefined) updateData.is_active = parsed.data.is_active;
+    if (parsed.data.is_active !== undefined)
+      updateData.is_active = parsed.data.is_active;
     if (parsed.data.password) {
       updateData.password_hash = await bcrypt.hash(parsed.data.password, 10);
     }
@@ -78,6 +88,9 @@ export async function PATCH(
     return NextResponse.json({ data: updated });
   } catch (err) {
     console.error("[PATCH /api/users/[id]]", err);
-    return NextResponse.json({ error: "Gagal memperbarui pengguna." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Gagal memperbarui pengguna." },
+      { status: 500 },
+    );
   }
 }

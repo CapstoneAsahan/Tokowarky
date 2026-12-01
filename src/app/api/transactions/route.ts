@@ -12,13 +12,16 @@ const saleItemSchema = z.object({
 
 const createSaleSchema = z.object({
   source: z.enum(["walk-in", "WhatsApp"]).default("walk-in"),
-  payment_method: z.literal("CASH").default("CASH"),
+  payment_method: z.enum(["CASH", "QRIS"]).default("CASH"),
+  cash_received: z.coerce.number().int().min(0).optional(),
+  payment_confirmed: z.boolean().optional(),
+  idempotency_key: z.string().uuid(),
   items: z.array(saleItemSchema).min(1, "Minimal 1 item di keranjang"),
   note: z.string().trim().max(250).optional(),
 });
 
 export async function GET(request: NextRequest) {
-  const { errorResponse } = await requireApiAuth();
+  const { user, errorResponse } = await requireApiAuth();
   if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(request.url);
@@ -73,8 +76,16 @@ export async function GET(request: NextRequest) {
     }),
   ]);
 
+  const data = transactions.map((transaction) => {
+    const { is_reconciled, ...rest } = transaction;
+    return {
+      ...rest,
+      ...(user.role === "owner" ? { is_reconciled } : {}),
+    };
+  });
+
   return NextResponse.json({
-    data: transactions,
+    data,
     pagination: {
       total: totalCount,
       page,
@@ -88,17 +99,45 @@ export async function POST(request: NextRequest) {
   const { user, errorResponse } = await requireApiAuth(["owner", "cashier"]);
   if (errorResponse) return errorResponse;
 
+  let requestIdempotencyKey: string | undefined;
   try {
     const body = await request.json();
     const parsed = createSaleSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.errors[0]?.message ?? "Data transaksi tidak valid" },
+        { error: parsed.error.issues[0]?.message ?? "Data transaksi tidak valid" },
         { status: 400 }
       );
     }
 
-    const { source, payment_method, items, note } = parsed.data;
+    const {
+      source,
+      payment_method,
+      cash_received,
+      payment_confirmed,
+      idempotency_key,
+      items,
+      note,
+    } = parsed.data;
+    requestIdempotencyKey = idempotency_key;
+
+    const existingTx = await prisma.transactions.findUnique({
+      where: { idempotency_key },
+      include: {
+        users: { select: { id: true, name: true, username: true, role: true } },
+        transaction_items: {
+          include: {
+            products: { select: { id: true, sku: true, name: true, unit: true } },
+          },
+        },
+      },
+    });
+    if (existingTx) {
+      if (user.role !== "owner" && existingTx.cashier_id !== user.id) {
+        return NextResponse.json({ error: "Transaksi tidak ditemukan." }, { status: 404 });
+      }
+      return NextResponse.json({ data: existingTx, idempotentReplay: true });
+    }
 
     // Aggregate duplicate product_ids in cart
     const qtyByProduct = new Map<string, number>();
@@ -129,6 +168,31 @@ export async function POST(request: NextRequest) {
         name: string;
       }> = [];
 
+      for (const item of aggregatedItems) {
+        const product = productMap.get(item.product_id);
+        if (!product || product.is_archived) {
+          throw new Error("STOCK_ERR:Produk tidak ditemukan atau sudah diarsipkan.");
+        }
+        const subtotal = product.sell_price * item.qty;
+        grandTotal += subtotal;
+        lineItems.push({
+          product_id: product.id,
+          qty: item.qty,
+          unit_price: product.sell_price,
+          cost_price: product.cost_price,
+          subtotal,
+          name: product.name,
+        });
+      }
+
+      if (payment_method === "CASH") {
+        if (cash_received === undefined || cash_received < grandTotal) {
+          throw new Error("PAYMENT_ERR:Uang tunai yang diterima harus mencukupi total pembayaran.");
+        }
+      } else if (payment_confirmed !== true) {
+        throw new Error("PAYMENT_ERR:Konfirmasi penerimaan pembayaran QRIS wajib diberikan.");
+      }
+
       // Atomic stock decrement with race-condition guard (current_stock >= qty)
       for (const item of aggregatedItems) {
         const product = productMap.get(item.product_id);
@@ -155,16 +219,6 @@ export async function POST(request: NextRequest) {
           );
         }
 
-        const subtotal = product.sell_price * item.qty;
-        grandTotal += subtotal;
-        lineItems.push({
-          product_id: product.id,
-          qty: item.qty,
-          unit_price: product.sell_price,
-          cost_price: product.cost_price,
-          subtotal,
-          name: product.name,
-        });
       }
 
       const code = generateTransactionCode("POS");
@@ -175,6 +229,11 @@ export async function POST(request: NextRequest) {
           type: "sale",
           source,
           payment_method,
+          cash_received: payment_method === "CASH" ? cash_received : null,
+          change_amount:
+            payment_method === "CASH" ? (cash_received ?? 0) - grandTotal : null,
+          payment_confirmed: payment_method === "QRIS" ? true : null,
+          idempotency_key,
           status: "completed",
           cashier_id: user.id,
           total: grandTotal,
@@ -216,6 +275,10 @@ export async function POST(request: NextRequest) {
             source,
             payment_method,
             total: grandTotal,
+            cash_received: payment_method === "CASH" ? cash_received : null,
+            change_amount:
+              payment_method === "CASH" ? (cash_received ?? 0) - grandTotal : null,
+            payment_confirmed: payment_method === "QRIS" ? true : null,
             items: lineItems,
           },
           metadata: note ? { note } : undefined,
@@ -244,6 +307,34 @@ export async function POST(request: NextRequest) {
         { error: message.replace("STOCK_ERR:", "") },
         { status: 409 }
       );
+    }
+    if (message.startsWith("PAYMENT_ERR:")) {
+      return NextResponse.json(
+        { error: message.replace("PAYMENT_ERR:", "") },
+        { status: 400 }
+      );
+    }
+    if (
+      err instanceof Error &&
+      "code" in err &&
+      err.code === "P2002"
+    ) {
+      if (requestIdempotencyKey) {
+        const replay = await prisma.transactions.findUnique({
+          where: { idempotency_key: requestIdempotencyKey },
+          include: {
+            users: { select: { id: true, name: true, username: true, role: true } },
+            transaction_items: {
+              include: {
+                products: { select: { id: true, sku: true, name: true, unit: true } },
+              },
+            },
+          },
+        });
+        if (replay && (user.role === "owner" || replay.cashier_id === user.id)) {
+          return NextResponse.json({ data: replay, idempotentReplay: true });
+        }
+      }
     }
     console.error("[POST /api/transactions]", err);
     return NextResponse.json(

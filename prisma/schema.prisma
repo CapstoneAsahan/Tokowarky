@@ -137,6 +137,10 @@ model transactions {
   type              String              @db.VarChar(20)
   source            String              @default("walk-in") @db.VarChar(20)
   payment_method    String              @default("CASH") @db.VarChar(20)
+  cash_received     Int?
+  change_amount     Int?
+  payment_confirmed Boolean?
+  idempotency_key  String?             @unique @db.VarChar(100)
   status            String              @default("completed") @db.VarChar(20)
   is_reconciled     Boolean             @default(false)
   cashier_id        String?             @db.Uuid

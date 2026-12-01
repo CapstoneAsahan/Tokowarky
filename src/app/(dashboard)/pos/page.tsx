@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import {
   Search,
   ShoppingCart,
@@ -11,6 +11,7 @@ import {
   Store,
   MessageCircle,
   CheckCircle2,
+  QrCode,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, Button, Badge, Input, Label } from "@/components/ui/primitives";
@@ -24,6 +25,8 @@ interface CompletedReceipt {
   code: string;
   source: string;
   payment_method: string;
+  cash_received: number | null;
+  change_amount: number | null;
   total: number;
   created_at: string;
   transaction_items: Array<{
@@ -47,6 +50,9 @@ export default function PosPage() {
   // Checkout Bottom Sheet states
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [source, setSource] = useState<"walk-in" | "WhatsApp">("walk-in");
+  const [paymentMethod, setPaymentMethod] = useState<"CASH" | "QRIS">("CASH");
+  const [qrisConfirmed, setQrisConfirmed] = useState(false);
+  const idempotencyKey = useRef<string | null>(null);
   const [cashReceived, setCashReceived] = useState<string>("");
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -101,6 +107,13 @@ export default function PosPage() {
     () => cart.reduce((sum, item) => sum + item.qty, 0),
     [cart]
   );
+  const cashReceivedAmount = Number(cashReceived);
+  const validCashPayment =
+    Number.isInteger(cashReceivedAmount) && cashReceivedAmount >= cartTotal;
+
+  useEffect(() => {
+    setQrisConfirmed(false);
+  }, [paymentMethod, cartTotal]);
 
   function addToCart(product: ProductDTO) {
     if (product.current_stock <= 0) {
@@ -145,14 +158,24 @@ export default function PosPage() {
   function openCheckout() {
     if (cart.length === 0) return;
     setReceipt(null);
+    setPaymentMethod("CASH");
+    setQrisConfirmed(false);
+    idempotencyKey.current = crypto.randomUUID();
     setCashReceived(String(cartTotal));
     setNote("");
     setCheckoutOpen(true);
   }
 
   async function submitCheckout() {
-    if (Number(cashReceived || 0) < cartTotal) {
+    if (
+      paymentMethod === "CASH" &&
+      !validCashPayment
+    ) {
       toast.error("Uang tunai yang diterima kurang dari total belanja.");
+      return;
+    }
+    if (paymentMethod === "QRIS" && !qrisConfirmed) {
+      toast.error("Konfirmasi penerimaan pembayaran QRIS terlebih dahulu.");
       return;
     }
 
@@ -163,7 +186,11 @@ export default function PosPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           source,
-          payment_method: "CASH",
+          payment_method: paymentMethod,
+          cash_received:
+            paymentMethod === "CASH" ? Number(cashReceived) : undefined,
+          payment_confirmed: paymentMethod === "QRIS" ? qrisConfirmed : undefined,
+          idempotency_key: idempotencyKey.current,
           note: note.trim() || undefined,
           items: cart.map((c) => ({
             product_id: c.product.id,
@@ -181,6 +208,7 @@ export default function PosPage() {
 
       setReceipt(json.data);
       setCart([]);
+      idempotencyKey.current = null;
       toast.success(`Transaksi ${json.data.code} berhasil dicatat!`);
       await loadData();
     } catch {
@@ -201,7 +229,7 @@ export default function PosPage() {
           </h1>
           <p className="mt-0.5 text-sm text-slate-500">
             Pilih barang untuk transaksi Walk-in &amp; WhatsApp (pembayaran
-            Tunai).
+            Tunai atau QRIS).
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -458,15 +486,15 @@ export default function PosPage() {
         </Card>
       </div>
 
-      {/* POS Checkout & Receipt Bottom Sheet (Tunai Only) */}
+      {/* POS Checkout & Receipt Bottom Sheet */}
       <BottomSheet
         open={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
-        title={receipt ? "Struk Transaksi Berhasil" : "Konfirmasi Pembayaran Tunai"}
+        title={receipt ? "Struk Transaksi Berhasil" : "Konfirmasi Pembayaran"}
         description={
           receipt
             ? `Kode transaksi ${receipt.code} — stok telah dipotong secara atomik.`
-            : "Pilih kanal pesanan dan masukkan nominal uang tunai yang diterima."
+            : "Pilih kanal pesanan dan metode pembayaran."
         }
         footer={
           receipt ? (
@@ -478,7 +506,7 @@ export default function PosPage() {
           ) : (
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-[11px] text-slate-500">Total Bayar (Tunai)</p>
+                <p className="text-[11px] text-slate-500">Total Pembayaran</p>
                 <p className="font-display text-lg font-bold text-primary tabular-nums">
                   {formatRupiah(cartTotal)}
                 </p>
@@ -491,7 +519,15 @@ export default function PosPage() {
                 >
                   Batal
                 </Button>
-                <Button onClick={submitCheckout} disabled={submitting}>
+                <Button
+                  onClick={submitCheckout}
+                  disabled={
+                    submitting ||
+                    (paymentMethod === "CASH" &&
+                      !validCashPayment) ||
+                    (paymentMethod === "QRIS" && !qrisConfirmed)
+                  }
+                >
                   {submitting ? "Memproses..." : "Selesaikan Transaksi"}
                 </Button>
               </div>
@@ -504,7 +540,9 @@ export default function PosPage() {
             <div className="flex items-center gap-3 rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-emerald-800">
               <CheckCircle2 className="h-6 w-6 shrink-0" />
               <div>
-                <p className="font-semibold text-sm">Pembayaran Tunai Tercatat</p>
+                <p className="font-semibold text-sm">
+                  Pembayaran {receipt.payment_method === "QRIS" ? "QRIS" : "Tunai"} Tercatat
+                </p>
                 <p className="text-xs">
                   {receipt.code} · {formatDateTimeJakarta(receipt.created_at)} ·{" "}
                   {receipt.source}
@@ -572,7 +610,34 @@ export default function PosPage() {
               </div>
             </div>
 
-            {/* Cash Payment Section */}
+            {/* Payment method */}
+            <div>
+              <Label>Metode Pembayaran</Label>
+              <div className="grid grid-cols-2 gap-3">
+                {(["CASH", "QRIS"] as const).map((method) => (
+                  <button
+                    key={method}
+                    type="button"
+                    onClick={() => setPaymentMethod(method)}
+                    className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-semibold transition-colors ${
+                      paymentMethod === method
+                        ? "border-primary bg-teal-50 text-primary"
+                        : "border-slate-200 bg-white text-slate-600"
+                    }`}
+                  >
+                    {method === "CASH" ? (
+                      <Wallet className="h-4 w-4" />
+                    ) : (
+                      <QrCode className="h-4 w-4" />
+                    )}
+                    {method === "CASH" ? "Tunai" : "QRIS"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Dynamic payment section */}
+            {paymentMethod === "CASH" ? (
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
               <div className="flex items-center gap-2 text-xs font-semibold text-primary">
                 <Wallet className="h-4 w-4" />
@@ -584,13 +649,14 @@ export default function PosPage() {
                   id="cashReceived"
                   type="number"
                   min={0}
+                  step={1}
                   value={cashReceived}
                   onChange={(e) => setCashReceived(e.target.value)}
                   className="font-mono text-base font-semibold"
                 />
               </div>
               <div className="flex flex-wrap gap-2">
-                {[cartTotal, 20000, 50000, 100000].map((preset) => (
+                {[...new Set([cartTotal, 20000, 50000, 100000])].map((preset) => (
                   <button
                     key={preset}
                     type="button"
@@ -601,6 +667,11 @@ export default function PosPage() {
                   </button>
                 ))}
               </div>
+              {!validCashPayment && (
+                <p className="text-xs font-medium text-red-600" role="alert">
+                  Uang diterima kurang dari total pembayaran.
+                </p>
+              )}
               <div className="flex items-center justify-between border-t border-slate-200 pt-2.5 text-sm">
                 <span className="text-slate-600">Kembalian</span>
                 <span className="font-mono text-base font-bold text-emerald-700 tabular-nums">
@@ -608,6 +679,32 @@ export default function PosPage() {
                 </span>
               </div>
             </div>
+            ) : (
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-semibold text-primary">
+                  <QrCode className="h-4 w-4" />
+                  <h3>Pembayaran QRIS</h3>
+                </div>
+                <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3">
+                  <span className="text-sm text-slate-600">Total pembayaran</span>
+                  <span className="font-display text-lg font-bold text-primary tabular-nums">
+                    {formatRupiah(cartTotal)}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600">
+                  Pastikan pembayaran melalui QRIS milik toko telah diterima dengan nominal yang sesuai.
+                </p>
+                <label className="flex items-start gap-2 text-sm text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={qrisConfirmed}
+                    onChange={(e) => setQrisConfirmed(e.target.checked)}
+                    className="mt-0.5 accent-teal-700"
+                  />
+                  Pembayaran QRIS telah diterima dan diverifikasi secara manual.
+                </label>
+              </div>
+            )}
 
             <div>
               <Label htmlFor="posNote">Catatan Opsional (misal: nama pemesan WA)</Label>
