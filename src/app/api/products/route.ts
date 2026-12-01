@@ -21,13 +21,14 @@ const createProductSchema = z.object({
 });
 
 export async function GET(request: NextRequest) {
-  const { errorResponse } = await requireApiAuth();
+  const { user, errorResponse } = await requireApiAuth();
   if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(request.url);
   const q = searchParams.get("q")?.trim() ?? "";
   const categoryId = searchParams.get("categoryId")?.trim() ?? "";
-  const includeArchived = searchParams.get("includeArchived") === "true";
+  const includeArchived =
+    user.role === "owner" && searchParams.get("includeArchived") === "true";
   const lowStockOnly = searchParams.get("lowStockOnly") === "true";
 
   const where: Record<string, unknown> = {};
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest) {
     ];
   }
 
-  let [products, imageMap] = await Promise.all([
+  const [fetchedProducts, imageMap] = await Promise.all([
     prisma.products.findMany({
       where,
       include: {
@@ -58,9 +59,9 @@ export async function GET(request: NextRequest) {
     getProductImageMap(),
   ]);
 
-  if (lowStockOnly) {
-    products = products.filter((p) => !p.is_archived && p.current_stock <= p.min_stock);
-  }
+  const products = lowStockOnly
+    ? fetchedProducts.filter((p) => p.current_stock <= p.min_stock)
+    : fetchedProducts;
 
   return NextResponse.json({
     data: products.map((p) => ({
@@ -79,7 +80,7 @@ export async function POST(request: NextRequest) {
     const parsed = createProductSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.errors[0]?.message ?? "Data barang tidak valid" },
+        { error: parsed.error.issues[0]?.message ?? "Data barang tidak valid" },
         { status: 400 }
       );
     }

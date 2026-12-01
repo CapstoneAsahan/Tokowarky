@@ -20,6 +20,24 @@ export function AppShell({
   const [lowStock, setLowStock] = useState<ProductDTO[]>([]);
   const [lowStockOpen, setLowStockOpen] = useState(false);
 
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/products?lowStockOnly=true", { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .then((json) => {
+        if (active && json) setLowStock(json.data ?? []);
+      })
+      .catch(() => {
+        // silent background check
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const loadLowStock = useCallback(async () => {
     try {
       const res = await fetch("/api/products?lowStockOnly=true", {
@@ -32,10 +50,6 @@ export function AppShell({
       // silent background check
     }
   }, []);
-
-  useEffect(() => {
-    loadLowStock();
-  }, [loadLowStock]);
 
   return (
     <div className="min-h-screen bg-background pb-16">

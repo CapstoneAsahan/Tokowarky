@@ -59,7 +59,6 @@ export default function SuppliersPage() {
   });
 
   const loadData = useCallback(async () => {
-    setLoading(true);
     try {
       const [sRes, pRes] = await Promise.all([
         fetch(`/api/suppliers?includeInactive=${showInactive}`, {

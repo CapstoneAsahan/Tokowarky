@@ -74,7 +74,6 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   async function fetchDashboard() {
-    setLoading(true);
     try {
       const res = await fetch("/api/dashboard", { cache: "no-store" });
       if (res.ok) {

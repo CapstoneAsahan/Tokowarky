@@ -106,10 +106,6 @@ export function RadialSidebar({ role }: { role: UserRole }) {
   const items = ALL_ITEMS.filter((item) => !item.ownerOnly || role === "owner");
 
   useEffect(() => {
-    setOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
@@ -165,6 +161,7 @@ export function RadialSidebar({ role }: { role: UserRole }) {
                   <Link
                     key={item.href}
                     href={item.href}
+                    onClick={() => setOpen(false)}
                     style={{
                       marginLeft: `${curveIndent}px`,
                     }}

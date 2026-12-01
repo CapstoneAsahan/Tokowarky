@@ -12,7 +12,7 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { user, errorResponse } = await requireApiAuth(["owner", "cashier"]);
+  const { user, errorResponse } = await requireApiAuth(["owner"]);
   if (errorResponse) return errorResponse;
 
   const { id } = await context.params;
@@ -22,7 +22,7 @@ export async function POST(
     const parsed = voidSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.errors[0]?.message ?? "Alasan pembatalan wajib diisi" },
+        { error: parsed.error.issues[0]?.message ?? "Alasan pembatalan wajib diisi" },
         { status: 400 }
       );
     }

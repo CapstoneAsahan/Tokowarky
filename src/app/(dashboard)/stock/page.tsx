@@ -48,7 +48,6 @@ export default function StockPage() {
   const [opnameReason, setOpnameReason] = useState("");
 
   const loadData = useCallback(async () => {
-    setLoading(true);
     try {
       const params = new URLSearchParams();
       if (typeFilter) params.set("type", typeFilter);

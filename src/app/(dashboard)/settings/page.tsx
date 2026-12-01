@@ -38,7 +38,6 @@ export default function SettingsPage() {
   });
 
   const loadUsers = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await fetch("/api/users", { cache: "no-store" });
       if (res.ok) {
@@ -95,7 +94,9 @@ export default function SettingsPage() {
   }
 
   function downloadBackup() {
-    window.location.href = "/api/backup";
+    const link = document.createElement("a");
+    link.href = "/api/backup";
+    link.click();
     toast.success("Mengunduh cadangan database JSON (11 tabel)...");
   }
 

@@ -43,7 +43,6 @@ export default function ReportsPage() {
   const [view, setView] = useState<"sku" | "date">("sku");
 
   const loadReport = useCallback(async () => {
-    setLoading(true);
     try {
       const params = new URLSearchParams();
       if (startDate) params.set("startDate", startDate);

@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
       if (!parsed.success) {
         results.skipped++;
         results.errors.push(
-          `Baris ${i + 1}: ${parsed.error.errors[0]?.message ?? "Format tidak valid"}`
+          `Baris ${i + 1}: ${parsed.error.issues[0]?.message ?? "Format tidak valid"}`
         );
         continue;
       }

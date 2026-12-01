@@ -25,7 +25,6 @@ export default function AuditPage() {
   const [selected, setSelected] = useState<AuditRecord | null>(null);
 
   const loadLogs = useCallback(async () => {
-    setLoading(true);
     try {
       const params = new URLSearchParams();
       if (entityFilter) params.set("entity", entityFilter);

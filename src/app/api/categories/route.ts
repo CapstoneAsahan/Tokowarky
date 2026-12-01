@@ -12,10 +12,11 @@ const categorySchema = z.object({
 });
 
 export async function GET() {
-  const { errorResponse } = await requireApiAuth();
+  const { user, errorResponse } = await requireApiAuth();
   if (errorResponse) return errorResponse;
 
   const categories = await prisma.categories.findMany({
+    where: user.role === "owner" ? undefined : { is_active: true },
     include: {
       _count: { select: { products: true } },
     },
@@ -34,7 +35,7 @@ export async function POST(request: NextRequest) {
     const parsed = categorySchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.errors[0]?.message ?? "Data kategori tidak valid" },
+        { error: parsed.error.issues[0]?.message ?? "Data kategori tidak valid" },
         { status: 400 }
       );
     }

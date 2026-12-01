@@ -18,7 +18,7 @@ const supplierSchema = z.object({
 });
 
 export async function GET(request: NextRequest) {
-  const { errorResponse } = await requireApiAuth();
+  const { errorResponse } = await requireApiAuth(["owner"]);
   if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(request.url);
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     const parsed = supplierSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.errors[0]?.message ?? "Data supplier tidak valid" },
+        { error: parsed.error.issues[0]?.message ?? "Data supplier tidak valid" },
         { status: 400 }
       );
     }

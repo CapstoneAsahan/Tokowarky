@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     const parsed = opnameSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.errors[0]?.message ?? "Data opname tidak valid" },
+        { error: parsed.error.issues[0]?.message ?? "Data opname tidak valid" },
         { status: 400 }
       );
     }

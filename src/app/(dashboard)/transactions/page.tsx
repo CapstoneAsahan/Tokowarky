@@ -49,7 +49,6 @@ export default function TransactionsPage() {
   const [voiding, setVoiding] = useState(false);
 
   const loadTx = useCallback(async () => {
-    setLoading(true);
     try {
       const params = new URLSearchParams();
       params.set("limit", "100");
@@ -71,10 +70,6 @@ export default function TransactionsPage() {
       setLoading(false);
     }
   }, [q, statusFilter, typeFilter, paymentFilter, page]);
-
-  useEffect(() => {
-    setPage(1);
-  }, [q, statusFilter, typeFilter, paymentFilter]);
 
   useEffect(() => {
     loadTx();
@@ -135,12 +130,18 @@ export default function TransactionsPage() {
             placeholder="Cari kode transaksi, SKU, atau nama barang..."
             className="pl-9"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => {
+              setPage(1);
+              setQ(e.target.value);
+            }}
           />
         </div>
         <select
           value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value)}
+          onChange={(e) => {
+            setPage(1);
+            setTypeFilter(e.target.value);
+          }}
           className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"
         >
           <option value="">Semua Jenis</option>
@@ -149,7 +150,10 @@ export default function TransactionsPage() {
         </select>
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => {
+            setPage(1);
+            setStatusFilter(e.target.value);
+          }}
           className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"
         >
           <option value="">Semua Status</option>
@@ -158,7 +162,10 @@ export default function TransactionsPage() {
         </select>
         <select
           value={paymentFilter}
-          onChange={(e) => setPaymentFilter(e.target.value)}
+          onChange={(e) => {
+            setPage(1);
+            setPaymentFilter(e.target.value);
+          }}
           className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"
           aria-label="Filter metode pembayaran"
         >

@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/rbac";
 
 export async function GET(request: NextRequest) {
-  const { errorResponse } = await requireApiAuth();
+  const { errorResponse } = await requireApiAuth(["owner"]);
   if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(request.url);

@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     const parsed = stockInSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.errors[0]?.message ?? "Data barang masuk tidak valid" },
+        { error: parsed.error.issues[0]?.message ?? "Data barang masuk tidak valid" },
         { status: 400 }
       );
     }

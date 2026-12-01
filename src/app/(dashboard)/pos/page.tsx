@@ -59,7 +59,6 @@ export default function PosPage() {
   const [receipt, setReceipt] = useState<CompletedReceipt | null>(null);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
     try {
       const [prodRes, catRes] = await Promise.all([
         fetch("/api/products", { cache: "no-store" }),
@@ -111,15 +110,12 @@ export default function PosPage() {
   const validCashPayment =
     Number.isInteger(cashReceivedAmount) && cashReceivedAmount >= cartTotal;
 
-  useEffect(() => {
-    setQrisConfirmed(false);
-  }, [paymentMethod, cartTotal]);
-
   function addToCart(product: ProductDTO) {
     if (product.current_stock <= 0) {
       toast.error(`Stok ${product.name} habis!`);
       return;
     }
+    setQrisConfirmed(false);
     setCart((prev) => {
       const existing = prev.find((i) => i.product.id === product.id);
       if (existing) {
@@ -138,6 +134,7 @@ export default function PosPage() {
   }
 
   function updateQty(productId: string, delta: number) {
+    setQrisConfirmed(false);
     setCart((prev) =>
       prev
         .map((item) => {
@@ -618,7 +615,10 @@ export default function PosPage() {
                   <button
                     key={method}
                     type="button"
-                    onClick={() => setPaymentMethod(method)}
+                    onClick={() => {
+                      setQrisConfirmed(false);
+                      setPaymentMethod(method);
+                    }}
                     className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-semibold transition-colors ${
                       paymentMethod === method
                         ? "border-primary bg-teal-50 text-primary"

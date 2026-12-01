@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     const parsed = createUserSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.errors[0]?.message ?? "Data pengguna tidak valid" },
+        { error: parsed.error.issues[0]?.message ?? "Data pengguna tidak valid" },
         { status: 400 }
       );
     }

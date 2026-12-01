@@ -74,7 +74,6 @@ export default function ProductsPage() {
   const [importing, setImporting] = useState(false);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
     try {
       const [pRes, cRes] = await Promise.all([
         fetch(`/api/products?includeArchived=${showArchived}`, {

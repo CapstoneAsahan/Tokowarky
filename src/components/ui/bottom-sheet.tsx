@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -30,15 +30,17 @@ export function BottomSheet({
   const startYRef = useRef(0);
   const startTimeRef = useRef(0);
 
+  const handleClose = useCallback(() => {
+    setDragY(0);
+    setExpanded(false);
+    setIsDragging(false);
+    onClose();
+  }, [onClose]);
+
   useEffect(() => {
-    if (!open) {
-      setDragY(0);
-      setExpanded(false);
-      setIsDragging(false);
-      return;
-    }
+    if (!open) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") handleClose();
     };
     document.addEventListener("keydown", handleKey);
     document.body.style.overflow = "hidden";
@@ -46,7 +48,7 @@ export function BottomSheet({
       document.removeEventListener("keydown", handleKey);
       document.body.style.overflow = "";
     };
-  }, [open, onClose]);
+  }, [open, handleClose]);
 
   if (!open) return null;
 
@@ -83,8 +85,7 @@ export function BottomSheet({
         setExpanded(false);
         setDragY(0);
       } else {
-        setDragY(0);
-        onClose();
+        handleClose();
       }
       return;
     }
@@ -104,7 +105,7 @@ export function BottomSheet({
       className="fixed inset-0 z-50 flex items-end justify-center animate-in fade-in duration-150"
       style={{ backgroundColor: `rgba(2, 6, 23, ${backdropOpacity})` }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) handleClose();
       }}
       role="dialog"
       aria-modal="true"
@@ -159,7 +160,7 @@ export function BottomSheet({
           <button
             type="button"
             onPointerDown={(e) => e.stopPropagation()}
-            onClick={onClose}
+            onClick={handleClose}
             className="rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
             aria-label="Tutup panel"
           >
