@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/rbac";
 import { getProductImageMap } from "@/lib/product-images";
@@ -20,6 +21,12 @@ interface DailyRow {
   count: bigint | number;
 }
 
+const dashboardChartQuerySchema = z.object({
+  granularity: z.enum(["daily", "monthly"]).optional(),
+  period: z.enum(["7d", "14d", "30d", "6m", "12m"]).optional(),
+  chartOnly: z.enum(["true", "false"]).optional().transform((value) => value === "true"),
+});
+
 interface TopProductRow {
   sku: string;
   name: string;
@@ -31,21 +38,114 @@ interface TopProductRow {
   revenue: bigint | number;
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const { errorResponse } = await requireApiAuth();
   if (errorResponse) return errorResponse;
 
-  const [
-    summaryRows,
-    dailyRows,
-    topProductRows,
-    activeProducts,
-    recentTransactions,
-    categoriesCount,
-    suppliersCount,
-    imageMap,
-  ] = await Promise.all([
-    prisma.$queryRaw<SummaryRow[]>`
+  const { searchParams } = new URL(request.url);
+  const query = dashboardChartQuerySchema.safeParse({
+    granularity: searchParams.get("granularity") ?? undefined,
+    period: searchParams.get("period") ?? undefined,
+    chartOnly: searchParams.get("chartOnly") ?? undefined,
+  });
+  if (!query.success) {
+    return NextResponse.json(
+      { error: query.error.issues[0]?.message ?? "Filter grafik tidak valid" },
+      { status: 400 }
+    );
+  }
+
+  const granularity = query.data.granularity ?? "daily";
+  const period = query.data.period ?? (granularity === "daily" ? "7d" : "6m");
+  const chartOnly = query.data.chartOnly ?? false;
+  const validPeriod =
+    granularity === "daily"
+      ? period === "7d" || period === "14d" || period === "30d"
+      : period === "6m" || period === "12m";
+  if (!validPeriod) {
+    return NextResponse.json(
+      { error: "Rentang periode tidak sesuai dengan granularitas grafik" },
+      { status: 400 }
+    );
+  }
+
+  const chartRowsPromise =
+    granularity === "daily"
+      ? prisma.$queryRaw<DailyRow[]>`
+          WITH bounds AS (
+            SELECT (NOW() AT TIME ZONE 'Asia/Jakarta')::date AS today
+          ),
+          buckets AS (
+            SELECT generate_series(
+              (today - (${Number(period.slice(0, -1))}::integer - 1))::timestamp,
+              today::timestamp,
+              INTERVAL '1 day'
+            )::date AS bucket
+            FROM bounds
+          )
+          SELECT
+            TO_CHAR(b.bucket, 'YYYY-MM-DD') AS date,
+            COALESCE(SUM(t.total), 0) AS total,
+            COUNT(t.id)::bigint AS count
+          FROM buckets b
+          LEFT JOIN transactions t
+            ON t.type = 'sale'
+            AND t.status = 'completed'
+            AND t.created_at >= (b.bucket::timestamp AT TIME ZONE 'Asia/Jakarta')
+            AND t.created_at < ((b.bucket + 1)::timestamp AT TIME ZONE 'Asia/Jakarta')
+          GROUP BY b.bucket
+          ORDER BY b.bucket ASC
+        `
+      : prisma.$queryRaw<DailyRow[]>`
+          WITH bounds AS (
+            SELECT DATE_TRUNC(
+              'month',
+              NOW() AT TIME ZONE 'Asia/Jakarta'
+            ) AS current_month
+          ),
+          buckets AS (
+            SELECT generate_series(
+              current_month - (${Number(period.slice(0, -1)) - 1}::integer * INTERVAL '1 month'),
+              current_month,
+              INTERVAL '1 month'
+            ) AS bucket
+            FROM bounds
+          )
+          SELECT
+            TO_CHAR(b.bucket, 'YYYY-MM') AS date,
+            COALESCE(SUM(t.total), 0) AS total,
+            COUNT(t.id)::bigint AS count
+          FROM buckets b
+          LEFT JOIN transactions t
+            ON t.type = 'sale'
+            AND t.status = 'completed'
+            AND DATE_TRUNC(
+              'month',
+              t.created_at AT TIME ZONE 'Asia/Jakarta'
+            ) = b.bucket
+          GROUP BY b.bucket
+          ORDER BY b.bucket ASC
+        `;
+
+  if (chartOnly) {
+    let chartRows: DailyRow[];
+    try {
+      chartRows = await chartRowsPromise;
+    } catch (error) {
+      console.error("Dashboard chart query failed", error);
+      return NextResponse.json(
+        { error: "Gagal memuat grafik penjualan." },
+        { status: 500 }
+      );
+    }
+    return NextResponse.json({
+      data: createSalesChartPayload(chartRows, granularity, period),
+    });
+  }
+
+  const dashboardQueries = await Promise.all([
+      chartRowsPromise,
+      prisma.$queryRaw<SummaryRow[]>`
       SELECT
         COALESCE(SUM(CASE WHEN DATE(created_at AT TIME ZONE 'Asia/Jakarta') = DATE(NOW() AT TIME ZONE 'Asia/Jakarta') THEN total ELSE 0 END), 0) AS today_total,
         COUNT(CASE WHEN DATE(created_at AT TIME ZONE 'Asia/Jakarta') = DATE(NOW() AT TIME ZONE 'Asia/Jakarta') THEN 1 END) AS today_count,
@@ -57,19 +157,8 @@ export async function GET() {
         COALESCE(SUM(CASE WHEN source = 'WhatsApp' THEN total ELSE 0 END), 0) AS whatsapp_total
       FROM transactions
       WHERE type = 'sale' AND status = 'completed'
-    `,
-    prisma.$queryRaw<DailyRow[]>`
-      SELECT
-        TO_CHAR(DATE(created_at AT TIME ZONE 'Asia/Jakarta'), 'YYYY-MM-DD') AS date,
-        COALESCE(SUM(total), 0) AS total,
-        COUNT(*) AS count
-      FROM transactions
-      WHERE type = 'sale' AND status = 'completed'
-      GROUP BY DATE(created_at AT TIME ZONE 'Asia/Jakarta')
-      ORDER BY DATE(created_at AT TIME ZONE 'Asia/Jakarta') DESC
-      LIMIT 14
-    `,
-    prisma.$queryRaw<TopProductRow[]>`
+      `,
+      prisma.$queryRaw<TopProductRow[]>`
       SELECT
         p.id AS product_id,
         p.sku,
@@ -86,8 +175,8 @@ export async function GET() {
       GROUP BY p.id, p.sku, p.name, p.unit, p.color, p.icon
       ORDER BY revenue DESC
       LIMIT 6
-    `,
-    prisma.products.findMany({
+      `,
+      prisma.products.findMany({
       where: { is_archived: false },
       select: {
         id: true,
@@ -100,8 +189,8 @@ export async function GET() {
         color: true,
       },
       orderBy: { name: "asc" },
-    }),
-    prisma.transactions.findMany({
+      }),
+      prisma.transactions.findMany({
       take: 8,
       orderBy: { created_at: "desc" },
       select: {
@@ -115,13 +204,35 @@ export async function GET() {
         created_at: true,
         users: { select: { name: true } },
       },
-    }),
-    prisma.categories.count({ where: { is_active: true } }),
-    prisma.suppliers.count({ where: { is_active: true } }),
-    getProductImageMap(),
-  ]);
+      }),
+      prisma.categories.count({ where: { is_active: true } }),
+      prisma.suppliers.count({ where: { is_active: true } }),
+      getProductImageMap(),
+  ]).catch((error: unknown) => {
+    console.error("Dashboard data query failed", error);
+    return null;
+  });
+  if (!dashboardQueries) {
+    return NextResponse.json(
+      { error: "Gagal memuat data dashboard." },
+      { status: 500 }
+    );
+  }
+
+  const [
+    chartRows,
+    summaryRows,
+    topProductRows,
+    activeProducts,
+    recentTransactions,
+    categoriesCount,
+    suppliersCount,
+    imageMap,
+  ] = dashboardQueries;
 
   const s = summaryRows[0];
+  const chartPayload = createSalesChartPayload(chartRows, granularity, period);
+
   const lowStockProducts = activeProducts
     .filter((p) => p.current_stock <= p.min_stock)
     .sort((a, b) => a.current_stock - a.min_stock - (b.current_stock - b.min_stock))
@@ -142,13 +253,7 @@ export async function GET() {
         suppliersCount,
       },
       lowStockProducts,
-      salesChart: dailyRows
-        .map((r) => ({
-          date: r.date,
-          total: Number(r.total),
-          count: Number(r.count),
-        }))
-        .reverse(),
+      ...chartPayload,
       topProducts: topProductRows.map((p) => ({
         sku: p.sku,
         name: p.name,
@@ -166,4 +271,33 @@ export async function GET() {
       recentTransactions,
     },
   });
+}
+
+function createSalesChartPayload(
+  rows: DailyRow[],
+  granularity: "daily" | "monthly",
+  period: "7d" | "14d" | "30d" | "6m" | "12m"
+) {
+  const salesChart = rows.map((row) => ({
+    date: row.date,
+    total: Number(row.total),
+    count: Number(row.count),
+  }));
+  const totalRevenue = salesChart.reduce((total, row) => total + row.total, 0);
+  const rangeStart = salesChart[0]?.date ?? "";
+  const rangeEnd = salesChart.at(-1)?.date ?? "";
+
+  return {
+    salesChart,
+    salesChartMeta: {
+      granularity,
+      period,
+      rangeStart,
+      rangeEnd,
+      timezone: "Asia/Jakarta" as const,
+      averageRevenue: salesChart.length ? totalRevenue / salesChart.length : 0,
+      currentPeriod: rangeEnd,
+      currentPeriodIncomplete: true,
+    },
+  };
 }

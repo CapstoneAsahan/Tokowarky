@@ -48,7 +48,7 @@ export default function AuditPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900">
+          <h1 className="font-display text-[28px] leading-9 font-semibold text-heading">
             Audit Trail
           </h1>
           <p className="mt-1 text-sm text-slate-500">

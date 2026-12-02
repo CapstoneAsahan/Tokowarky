@@ -168,7 +168,7 @@ export function RadialSidebar({ role }: { role: UserRole }) {
                     className={cn(
                       "flex w-fit items-center gap-2.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap",
                       active
-                        ? "border-primary bg-primary text-white shadow-sm"
+                        ? "border-primary bg-primary text-primary-foreground shadow-sm"
                         : "border-slate-200/90 bg-slate-50/80 text-slate-800 hover:border-primary/40 hover:bg-teal-50/50"
                     )}
                     title={item.label}
@@ -197,10 +197,10 @@ export function RadialSidebar({ role }: { role: UserRole }) {
               type="button"
               onClick={() => setOpen((prev) => !prev)}
               className={cn(
-                "relative flex h-[52px] w-[52px] items-center justify-center rounded-full border-2 shadow-lg transition-transform duration-200 focus:outline-none focus:ring-4 focus:ring-primary/25",
+                "relative flex h-[52px] w-[52px] items-center justify-center rounded-full border-2 shadow-lg transition-transform duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-focus/25",
                 open
                   ? "border-slate-800 bg-slate-900 text-white rotate-90"
-                  : "border-white bg-primary text-white hover:scale-105"
+                  : "border-white bg-primary text-primary-foreground hover:scale-105"
               )}
               aria-expanded={open}
               aria-label={open ? "Tutup menu radial" : "Buka menu radial"}

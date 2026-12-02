@@ -1,35 +1,79 @@
-# dependencies
-/node_modules
+
+# ==========================================
+# Toko Warky - Git Ignore Configuration
+# ==========================================
+
+# Dependencies
+/node_modules/
 /.pnp
 .pnp.js
+.pnp.cjs
+.yarn/install-state.gz
 
-# testing
-/coverage
+# Testing
+/coverage/
+/playwright-report/
+/test-results/
+/.nyc_output/
 
-# next.js
+# Next.js
 /.next/
 /out/
 
-# production
-/build
+# Production build
+/build/
+/dist/
 
-# misc
-.DS_Store
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+!.env.template
+
+# Database credentials
+C02 - DB_Handoff_TokoWarky/Credential_Warky.txt
+
+# Database backups and dumps
+/backups/
+*.dump
+*.pgdump
+*.bak
+*.backup
+*.sql.gz
+
+# Security
 *.pem
+*.key
 
-# debug
+# Debug and log files
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
 
-# local env files
-.env
-.env*.local
-C02 - DB_Handoff_TokoWarky/Credential_Warky.txt
-
-# backups
-/backups
-
-# typescript
+# TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Python - DS and AI development
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Temporary and cache files
+*.tmp
+*.temp
+.cache/
+/tmp/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Deployment
+.vercel/

@@ -9,12 +9,16 @@ import {
   Package,
   ArrowUpRight,
   RefreshCw,
-  Wallet,
   MessageCircle,
   Store,
 } from "lucide-react";
 import { Card, Badge, Button } from "@/components/ui/primitives";
 import { ProductColorBadge } from "@/components/ui/product-icon";
+import {
+  SalesAreaChart,
+  type SalesChartMeta,
+  type SalesChartPoint,
+} from "@/components/charts/sales-area-chart";
 import { formatRupiah, formatDateTimeJakarta, formatNumber } from "@/lib/utils";
 
 interface DashboardData {
@@ -41,7 +45,8 @@ interface DashboardData {
     color: string;
     image_url?: string | null;
   }>;
-  salesChart: Array<{ date: string; total: number; count: number }>;
+  salesChart: SalesChartPoint[];
+  salesChartMeta: SalesChartMeta;
   topProducts: Array<{
     sku: string;
     name: string;
@@ -72,6 +77,7 @@ interface DashboardData {
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   async function fetchDashboard() {
     try {
@@ -79,6 +85,7 @@ export default function DashboardPage() {
       if (res.ok) {
         const json = await res.json();
         setData(json.data);
+        setRefreshKey((key) => key + 1);
       }
     } finally {
       setLoading(false);
@@ -115,14 +122,12 @@ export default function DashboardPage() {
   }
 
   const { summary } = data;
-  const maxChartVal = Math.max(1, ...data.salesChart.map((d) => d.total));
-
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900">
+          <h1 className="font-display text-[28px] leading-9 font-semibold text-heading">
             Dasbor Rekap Toko Warky
           </h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -221,73 +226,30 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      {/* Lightweight Pure-CSS Bar Chart + Channel Summary */}
+      {/* Sales area chart + channel summary */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <Card className="p-6 lg:col-span-8">
-          <div className="flex items-center justify-between mb-5">
-            <div>
-              <h2 className="font-display text-base font-semibold text-slate-900">
-                Tren Penjualan (14 Hari Aktif Terakhir)
-              </h2>
-              <p className="text-xs text-slate-500">
-                Total omzet transaksi penjualan berstatus selesai
-              </p>
-            </div>
-            <Badge variant="info" className="tabular-nums">
-              {formatNumber(summary.totalCompletedSales)} transaksi
-            </Badge>
-          </div>
-
-          {data.salesChart.length === 0 ? (
-            <div className="h-52 flex items-center justify-center text-sm text-slate-400">
-              Belum ada data penjualan.
-            </div>
-          ) : (
-            <div className="flex h-56 items-end gap-2 pt-6 pb-2">
-              {data.salesChart.map((d) => {
-                const heightPct = Math.max(
-                  6,
-                  Math.round((d.total / maxChartVal) * 100)
-                );
-                return (
-                  <div
-                    key={d.date}
-                    className="group relative flex flex-1 flex-col items-center justify-end h-full"
-                  >
-                    {/* Hover Tooltip */}
-                    <div className="pointer-events-none absolute -top-11 z-10 hidden whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-white shadow-md group-hover:block">
-                      {d.date}: {formatRupiah(d.total)} ({d.count}x)
-                    </div>
-                    <div
-                      className="w-full max-w-[34px] rounded-t-lg bg-primary/85 transition-colors group-hover:bg-primary"
-                      style={{ height: `${heightPct}%` }}
-                    />
-                    <span className="mt-2 font-mono text-[10px] text-slate-400">
-                      {d.date.slice(5)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </Card>
+        <SalesAreaChart
+          initialData={data.salesChart}
+          initialMeta={data.salesChartMeta}
+          refreshKey={refreshKey}
+        />
 
         <div className="space-y-4 lg:col-span-4">
           <Card className="p-5">
             <h3 className="font-display text-sm font-semibold text-slate-900">
-              Pembayaran Tunai
+              Penjualan Keseluruhan
             </h3>
             <div className="mt-4 flex items-center justify-between text-sm">
               <span className="flex items-center gap-2 text-slate-600">
-                <Wallet className="h-4 w-4 text-emerald-600" />
-                Total Tunai (CASH)
+                <ShoppingBag className="h-4 w-4 text-primary" />
+                Total Penjualan Keseluruhan
               </span>
               <span className="font-mono font-semibold text-slate-900 tabular-nums">
                 {formatRupiah(summary.allTimeSalesTotal)}
               </span>
             </div>
             <p className="mt-2 text-xs text-slate-400">
-              Seluruh transaksi POS dicatat dengan pembayaran tunai.
+              Akumulasi seluruh transaksi penjualan selesai, mencakup pembayaran Tunai dan QRIS.
             </p>
           </Card>
 
@@ -381,7 +343,9 @@ export default function DashboardPage() {
               <thead>
                 <tr className="border-b border-slate-100 text-slate-500">
                   <th className="pb-2 font-medium">Kode</th>
-                  <th className="pb-2 font-medium">Kanal / Bayar</th>
+                  <th className="pb-2 font-medium">Jenis</th>
+                  <th className="pb-2 font-medium">Kanal</th>
+                  <th className="pb-2 font-medium">Pembayaran</th>
                   <th className="pb-2 font-medium">Status</th>
                   <th className="pb-2 text-right font-medium">Total</th>
                 </tr>
@@ -400,7 +364,25 @@ export default function DashboardPage() {
                     <td className="py-2.5 text-slate-600">
                       {tx.type === "purchase"
                         ? "Kulakan"
-                        : `${tx.source} · Tunai`}
+                        : tx.type === "sale"
+                        ? "Penjualan"
+                        : "Tidak tersedia"}
+                    </td>
+                    <td className="py-2.5 text-slate-600">
+                      {tx.type !== "sale"
+                        ? "—"
+                        : tx.source === "walk-in"
+                        ? "Walk-in (Toko)"
+                        : tx.source === "WhatsApp"
+                        ? "WhatsApp"
+                        : "Tidak tersedia"}
+                    </td>
+                    <td className="py-2.5 text-slate-600">
+                      {tx.payment_method === "CASH"
+                        ? "Tunai"
+                        : tx.payment_method === "QRIS"
+                        ? "QRIS"
+                        : "Tidak tersedia"}
                     </td>
                     <td className="py-2.5">
                       <Badge

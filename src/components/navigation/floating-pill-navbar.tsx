@@ -72,7 +72,7 @@ export function FloatingPillNavbar({
                 className={cn(
                   "flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap",
                   active
-                    ? "bg-primary text-white shadow-sm"
+                   ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 )}
               >

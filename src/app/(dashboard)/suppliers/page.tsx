@@ -198,7 +198,7 @@ export default function SuppliersPage() {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900">
+          <h1 className="font-display text-[28px] leading-9 font-semibold text-heading">
             Master Supplier, Lead Time &amp; Jadwal Agen
           </h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -444,7 +444,7 @@ export default function SuppliersPage() {
                     key={p.id}
                     className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs cursor-pointer transition-colors ${
                       checked
-                        ? "border-primary bg-teal-50/70 text-primary font-semibold"
+                        ? "border-primary bg-primary-subtle text-primary font-semibold"
                         : "border-slate-200 bg-white text-slate-700"
                     }`}
                   >

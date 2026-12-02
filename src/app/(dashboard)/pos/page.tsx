@@ -221,7 +221,7 @@ export default function PosPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900">
+          <h1 className="font-display text-[28px] leading-9 font-semibold text-heading">
             Kasir POS Toko Warky
           </h1>
           <p className="mt-0.5 text-sm text-slate-500">
@@ -319,7 +319,7 @@ export default function PosPage() {
                       outOfStock
                         ? "border-slate-200 bg-slate-50 opacity-55 cursor-not-allowed"
                         : inCart
-                        ? "border-primary bg-teal-50/30 ring-2 ring-primary/20"
+                        ? "border-primary bg-primary-subtle ring-2 ring-primary/20"
                         : "border-slate-200 bg-white hover:border-slate-300"
                     }`}
                   >
@@ -585,7 +585,7 @@ export default function PosPage() {
                   onClick={() => setSource("walk-in")}
                   className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-semibold transition-colors ${
                     source === "walk-in"
-                      ? "border-primary bg-teal-50 text-primary"
+                      ? "border-primary bg-primary-subtle text-primary"
                       : "border-slate-200 bg-white text-slate-600"
                   }`}
                 >
@@ -621,7 +621,7 @@ export default function PosPage() {
                     }}
                     className={`flex items-center justify-center gap-2 rounded-xl border p-3 text-sm font-semibold transition-colors ${
                       paymentMethod === method
-                        ? "border-primary bg-teal-50 text-primary"
+                        ? "border-primary bg-primary-subtle text-primary"
                         : "border-slate-200 bg-white text-slate-600"
                     }`}
                   >

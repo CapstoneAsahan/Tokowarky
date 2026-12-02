@@ -164,7 +164,7 @@ export default function ReportsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-slate-900">
+          <h1 className="font-display text-[28px] leading-9 font-semibold text-heading">
             Laporan Rekap &amp; Ekspor
           </h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -250,7 +250,7 @@ export default function ReportsPage() {
           </Card>
           <Card className="p-4">
             <p className="text-xs text-slate-500">Estimasi Laba Kotor</p>
-            <p className="mt-1 font-display text-2xl font-bold text-emerald-600 tabular-nums">
+            <p className="mt-1 font-display text-2xl font-bold text-success-foreground tabular-nums">
               {formatRupiah(data.summary.estimatedProfit)}
             </p>
           </Card>

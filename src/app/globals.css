@@ -4,24 +4,44 @@
 
 @layer base {
   :root {
-    --background: 210 25% 97%;
-    --foreground: 222 47% 11%;
+    --background: 210 40% 98%;
+    --foreground: 215 25% 27%;
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
-    --primary: 175 77% 26%;
+    --primary: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 210 40% 94%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 210 30% 94%;
-    --muted-foreground: 215 16% 45%;
-    --accent: 199 89% 40%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 72% 51%;
+    --primary-hover: 224 76% 48%;
+    --primary-active: 224 71% 40%;
+    --primary-subtle: 214 100% 97%;
+    --success: 160 84% 39%;
+    --success-text: 161 95% 24%;
+    --success-subtle: 149 80% 96%;
+    --warning: 38 92% 50%;
+    --warning-text: 28 84% 31%;
+    --warning-subtle: 48 100% 96%;
+    --danger: 0 72% 51%;
+    --danger-text: 0 73% 42%;
+    --danger-subtle: 0 86% 97%;
+    --heading: 222 47% 11%;
+    --body: 215 25% 27%;
+    --muted-foreground: 215 16% 47%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 215 25% 27%;
+    --muted: 210 40% 96%;
+    --accent: 214 100% 97%;
+    --accent-foreground: 224 76% 40%;
+    --destructive: var(--danger);
     --destructive-foreground: 0 0% 100%;
-    --border: 214 32% 89%;
-    --input: 214 32% 89%;
-    --ring: 175 77% 26%;
-    --radius: 0.875rem;
+    --border: 214 32% 92%;
+    --input: 215 16% 70%;
+    --ring: 221 83% 53%;
+    --focus-ring: 221 83% 53%;
+    --disabled: 215 20% 90%;
+    --disabled-foreground: 215 16% 47%;
+    --hover-surface: 210 40% 96%;
+    --selected: 214 100% 97%;
+    --radius: 0.75rem;
+    --radius-control: 0.5rem;
   }
 
   * {
@@ -30,7 +50,14 @@
 
   body {
     @apply bg-background text-foreground antialiased selection:bg-primary/15 selection:text-primary;
+    font-size: 14px;
+    line-height: 1.5;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid hsl(var(--focus-ring));
+    outline-offset: 2px;
   }
 }
 
