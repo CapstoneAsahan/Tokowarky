@@ -1,0 +1,2072 @@
+[
+  {
+    "productId": "PRD-001",
+    "category": "Rokok & Tembakau",
+    "name": "Surya 16"
+  },
+  {
+    "productId": "PRD-002",
+    "category": "Rokok & Tembakau",
+    "name": "Surya 12"
+  },
+  {
+    "productId": "PRD-003",
+    "category": "Rokok & Tembakau",
+    "name": "Filter (Gudang Garam Filter)"
+  },
+  {
+    "productId": "PRD-004",
+    "category": "Rokok & Tembakau",
+    "name": "Djarum Super"
+  },
+  {
+    "productId": "PRD-005",
+    "category": "Rokok & Tembakau",
+    "name": "Avolution"
+  },
+  {
+    "productId": "PRD-006",
+    "category": "Rokok & Tembakau",
+    "name": "Esse Change"
+  },
+  {
+    "productId": "PRD-007",
+    "category": "Rokok & Tembakau",
+    "name": "Esse Mild"
+  },
+  {
+    "productId": "PRD-008",
+    "category": "Rokok & Tembakau",
+    "name": "Esse Juicy"
+  },
+  {
+    "productId": "PRD-009",
+    "category": "Rokok & Tembakau",
+    "name": "Esse Double"
+  },
+  {
+    "productId": "PRD-010",
+    "category": "Rokok & Tembakau",
+    "name": "Sampoerna Mild 16"
+  },
+  {
+    "productId": "PRD-011",
+    "category": "Rokok & Tembakau",
+    "name": "Sampoerna Mild 12"
+  },
+  {
+    "productId": "PRD-012",
+    "category": "Rokok & Tembakau",
+    "name": "Magnum Filter"
+  },
+  {
+    "productId": "PRD-013",
+    "category": "Rokok & Tembakau",
+    "name": "Marlboro Filter 20"
+  },
+  {
+    "productId": "PRD-014",
+    "category": "Rokok & Tembakau",
+    "name": "Marlboro Filter 12"
+  },
+  {
+    "productId": "PRD-015",
+    "category": "Rokok & Tembakau",
+    "name": "Dunhill Putih"
+  },
+  {
+    "productId": "PRD-016",
+    "category": "Rokok & Tembakau",
+    "name": "Dunhill Hitam"
+  },
+  {
+    "productId": "PRD-017",
+    "category": "Rokok & Tembakau",
+    "name": "Marlboro Merah"
+  },
+  {
+    "productId": "PRD-018",
+    "category": "Rokok & Tembakau",
+    "name": "Marlboro Putih"
+  },
+  {
+    "productId": "PRD-019",
+    "category": "Rokok & Tembakau",
+    "name": "Marlboro Ice"
+  },
+  {
+    "productId": "PRD-020",
+    "category": "Rokok & Tembakau",
+    "name": "L.A. Bold 20"
+  },
+  {
+    "productId": "PRD-021",
+    "category": "Rokok & Tembakau",
+    "name": "Aroma Bold 16"
+  },
+  {
+    "productId": "PRD-022",
+    "category": "Rokok & Tembakau",
+    "name": "Aroma Bold 12"
+  },
+  {
+    "productId": "PRD-023",
+    "category": "Rokok & Tembakau",
+    "name": "Surya Pro"
+  },
+  {
+    "productId": "PRD-024",
+    "category": "Rokok & Tembakau",
+    "name": "Signature Mild"
+  },
+  {
+    "productId": "PRD-025",
+    "category": "Rokok & Tembakau",
+    "name": "Dji Sam Soe (Samsu) 16"
+  },
+  {
+    "productId": "PRD-026",
+    "category": "Rokok & Tembakau",
+    "name": "Dji Sam Soe (Samsu) 12"
+  },
+  {
+    "productId": "PRD-027",
+    "category": "Rokok & Tembakau",
+    "name": "SK"
+  },
+  {
+    "productId": "PRD-028",
+    "category": "Rokok & Tembakau",
+    "name": "Gudang Garam Merah"
+  },
+  {
+    "productId": "PRD-029",
+    "category": "Rokok & Tembakau",
+    "name": "Magnum Mild"
+  },
+  {
+    "productId": "PRD-030",
+    "category": "Rokok & Tembakau",
+    "name": "Online"
+  },
+  {
+    "productId": "PRD-031",
+    "category": "Rokok & Tembakau",
+    "name": "Esse Berry Pop"
+  },
+  {
+    "productId": "PRD-032",
+    "category": "Rokok & Tembakau",
+    "name": "Esse Honey Pop"
+  },
+  {
+    "productId": "PRD-033",
+    "category": "Rokok & Tembakau",
+    "name": "Esse Punch Pop"
+  },
+  {
+    "productId": "PRD-034",
+    "category": "Rokok & Tembakau",
+    "name": "Esse Banana"
+  },
+  {
+    "productId": "PRD-035",
+    "category": "Rokok & Tembakau",
+    "name": "Camel Ungu"
+  },
+  {
+    "productId": "PRD-036",
+    "category": "Rokok & Tembakau",
+    "name": "Camel Kuning"
+  },
+  {
+    "productId": "PRD-037",
+    "category": "Rokok & Tembakau",
+    "name": "On Bold 16"
+  },
+  {
+    "productId": "PRD-038",
+    "category": "Rokok & Tembakau",
+    "name": "On Bold 20"
+  },
+  {
+    "productId": "PRD-039",
+    "category": "Rokok & Tembakau",
+    "name": "Juara Filter"
+  },
+  {
+    "productId": "PRD-040",
+    "category": "Rokok & Tembakau",
+    "name": "Dji Sam Soe (Samsu) Refill"
+  },
+  {
+    "productId": "PRD-041",
+    "category": "Rokok & Tembakau",
+    "name": "Evo"
+  },
+  {
+    "productId": "PRD-042",
+    "category": "Rokok & Tembakau",
+    "name": "L.A. Ungu"
+  },
+  {
+    "productId": "PRD-043",
+    "category": "Rokok & Tembakau",
+    "name": "L.A. Ice"
+  },
+  {
+    "productId": "PRD-044",
+    "category": "Rokok & Tembakau",
+    "name": "L.A. Merah"
+  },
+  {
+    "productId": "PRD-045",
+    "category": "Rokok & Tembakau",
+    "name": "Signature"
+  },
+  {
+    "productId": "PRD-046",
+    "category": "Rokok & Tembakau",
+    "name": "Djarum Coklat"
+  },
+  {
+    "productId": "PRD-047",
+    "category": "Rokok & Tembakau",
+    "name": "Wismilak Kretek"
+  },
+  {
+    "productId": "PRD-048",
+    "category": "Rokok & Tembakau",
+    "name": "Ultra Mild"
+  },
+  {
+    "productId": "PRD-049",
+    "category": "Rokok & Tembakau",
+    "name": "Class Mild"
+  },
+  {
+    "productId": "PRD-050",
+    "category": "Rokok & Tembakau",
+    "name": "Aroma Slim"
+  },
+  {
+    "productId": "PRD-051",
+    "category": "Rokok & Tembakau",
+    "name": "Win Kretek"
+  },
+  {
+    "productId": "PRD-052",
+    "category": "Rokok & Tembakau",
+    "name": "Jinggo Lama"
+  },
+  {
+    "productId": "PRD-053",
+    "category": "Rokok & Tembakau",
+    "name": "Marlboro Kretek Merah"
+  },
+  {
+    "productId": "PRD-054",
+    "category": "Rokok & Tembakau",
+    "name": "Marlboro Kretek Biru"
+  },
+  {
+    "productId": "PRD-055",
+    "category": "Rokok & Tembakau",
+    "name": "Andalan Kretek"
+  },
+  {
+    "productId": "PRD-056",
+    "category": "Rokok & Tembakau",
+    "name": "Juara Kretek"
+  },
+  {
+    "productId": "PRD-057",
+    "category": "Rokok & Tembakau",
+    "name": "Magnum Mix"
+  },
+  {
+    "productId": "PRD-058",
+    "category": "Rokok & Tembakau",
+    "name": "Nice Bold"
+  },
+  {
+    "productId": "PRD-059",
+    "category": "Rokok & Tembakau",
+    "name": "Ziga"
+  },
+  {
+    "productId": "PRD-060",
+    "category": "Rokok & Tembakau",
+    "name": "Neslite Putih"
+  },
+  {
+    "productId": "PRD-061",
+    "category": "Rokok & Tembakau",
+    "name": "Neslite Hitam"
+  },
+  {
+    "productId": "PRD-062",
+    "category": "Rokok & Tembakau",
+    "name": "Neslite Menthol"
+  },
+  {
+    "productId": "PRD-063",
+    "category": "Rokok & Tembakau",
+    "name": "Cello"
+  },
+  {
+    "productId": "PRD-064",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Tolak Angin"
+  },
+  {
+    "productId": "PRD-065",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Antangin"
+  },
+  {
+    "productId": "PRD-066",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Bejo Jahe Merah"
+  },
+  {
+    "productId": "PRD-067",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Madurasa"
+  },
+  {
+    "productId": "PRD-068",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Tolak Linu"
+  },
+  {
+    "productId": "PRD-069",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Entrostop Anak"
+  },
+  {
+    "productId": "PRD-070",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Hot in Cream / Hitop"
+  },
+  {
+    "productId": "PRD-071",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Fresh Care"
+  },
+  {
+    "productId": "PRD-072",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Insto"
+  },
+  {
+    "productId": "PRD-073",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Minyak Kayu Putih 15 ml"
+  },
+  {
+    "productId": "PRD-074",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Minyak Kayu Putih 30 ml"
+  },
+  {
+    "productId": "PRD-075",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Komix"
+  },
+  {
+    "productId": "PRD-076",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Tolak Angin Anak"
+  },
+  {
+    "productId": "PRD-077",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Balsem Lang Besar"
+  },
+  {
+    "productId": "PRD-078",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Balsem Lang Kecil"
+  },
+  {
+    "productId": "PRD-079",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Geliga Besar"
+  },
+  {
+    "productId": "PRD-080",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Geliga Kecil"
+  },
+  {
+    "productId": "PRD-081",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Minyak Angin Cap Kapak"
+  },
+  {
+    "productId": "PRD-082",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Minyak Telon Lang"
+  },
+  {
+    "productId": "PRD-083",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "GPU 60 ml"
+  },
+  {
+    "productId": "PRD-084",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "GPU 30 ml"
+  },
+  {
+    "productId": "PRD-085",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Remacyl"
+  },
+  {
+    "productId": "PRD-086",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Bodrex"
+  },
+  {
+    "productId": "PRD-087",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Diapet"
+  },
+  {
+    "productId": "PRD-088",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Antimo"
+  },
+  {
+    "productId": "PRD-089",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Pilkita"
+  },
+  {
+    "productId": "PRD-090",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Salfaplas"
+  },
+  {
+    "productId": "PRD-091",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Neozep"
+  },
+  {
+    "productId": "PRD-092",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Konidin"
+  },
+  {
+    "productId": "PRD-093",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Napacin"
+  },
+  {
+    "productId": "PRD-094",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Sanaflu"
+  },
+  {
+    "productId": "PRD-095",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Super Tetra"
+  },
+  {
+    "productId": "PRD-096",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Ponstan"
+  },
+  {
+    "productId": "PRD-097",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Neuralgin"
+  },
+  {
+    "productId": "PRD-098",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Incidal"
+  },
+  {
+    "productId": "PRD-099",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Waisan"
+  },
+  {
+    "productId": "PRD-100",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Tay Pin San"
+  },
+  {
+    "productId": "PRD-101",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Bodrex Extra"
+  },
+  {
+    "productId": "PRD-102",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Bodrex Flu & Batuk"
+  },
+  {
+    "productId": "PRD-103",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Bodrex Migra"
+  },
+  {
+    "productId": "PRD-104",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Bintang Toedjoeh (Puyer 16)"
+  },
+  {
+    "productId": "PRD-105",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Oskadon"
+  },
+  {
+    "productId": "PRD-106",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Procold Flu"
+  },
+  {
+    "productId": "PRD-107",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Ultraflu"
+  },
+  {
+    "productId": "PRD-108",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Mixagrip Flu"
+  },
+  {
+    "productId": "PRD-109",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Salonpas"
+  },
+  {
+    "productId": "PRD-110",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Koyo Cabe"
+  },
+  {
+    "productId": "PRD-111",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Entrostop"
+  },
+  {
+    "productId": "PRD-112",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Promag"
+  },
+  {
+    "productId": "PRD-113",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Mylanta"
+  },
+  {
+    "productId": "PRD-114",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Panadol Merah"
+  },
+  {
+    "productId": "PRD-115",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Paramex"
+  },
+  {
+    "productId": "PRD-116",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Bodrexin"
+  },
+  {
+    "productId": "PRD-117",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Hansaplast"
+  },
+  {
+    "productId": "PRD-118",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Komplit Tolak Angin"
+  },
+  {
+    "productId": "PRD-119",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Komplit Pegal Linu"
+  },
+  {
+    "productId": "PRD-120",
+    "category": "Obat-obatan, Jamu & Kesehatan",
+    "name": "Obat Rombongan"
+  },
+  {
+    "productId": "PRD-121",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Kuku Bima"
+  },
+  {
+    "productId": "PRD-122",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Extra Joss"
+  },
+  {
+    "productId": "PRD-123",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Ultra Milk 250 ml"
+  },
+  {
+    "productId": "PRD-124",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Ultra Milk 125 ml"
+  },
+  {
+    "productId": "PRD-125",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Indomilk Kids"
+  },
+  {
+    "productId": "PRD-126",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Sari Kacang Ijo"
+  },
+  {
+    "productId": "PRD-127",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Milo 180 ml"
+  },
+  {
+    "productId": "PRD-128",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Milo 110 ml"
+  },
+  {
+    "productId": "PRD-129",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Indomilk Chocolate"
+  },
+  {
+    "productId": "PRD-130",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Indomilk Besar"
+  },
+  {
+    "productId": "PRD-131",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Indomilk 180 ml"
+  },
+  {
+    "productId": "PRD-132",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Indomilk Campur"
+  },
+  {
+    "productId": "PRD-133",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Teh Kotak"
+  },
+  {
+    "productId": "PRD-134",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Cincau Panda"
+  },
+  {
+    "productId": "PRD-135",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Cap Cincau"
+  },
+  {
+    "productId": "PRD-136",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Adem Sari Ching Ku"
+  },
+  {
+    "productId": "PRD-137",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Adem Sari Kaleng"
+  },
+  {
+    "productId": "PRD-138",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Adem Sari Saset"
+  },
+  {
+    "productId": "PRD-139",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Pocari Sweat Kaleng"
+  },
+  {
+    "productId": "PRD-140",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Pocari Sweat Botol"
+  },
+  {
+    "productId": "PRD-141",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Good Day Botol"
+  },
+  {
+    "productId": "PRD-142",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Milku"
+  },
+  {
+    "productId": "PRD-143",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Golda Coffee"
+  },
+  {
+    "productId": "PRD-144",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Floridina"
+  },
+  {
+    "productId": "PRD-145",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Larutan Penyegar Kaleng"
+  },
+  {
+    "productId": "PRD-146",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Larutan Penyegar Kaleng Anak"
+  },
+  {
+    "productId": "PRD-147",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Larutan Penyegar Botol Besar"
+  },
+  {
+    "productId": "PRD-148",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Larutan Penyegar Botol Kecil"
+  },
+  {
+    "productId": "PRD-149",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Larutan Penyegar Botol Anak"
+  },
+  {
+    "productId": "PRD-150",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "You C1000"
+  },
+  {
+    "productId": "PRD-151",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Susu Beruang (Bear Brand)"
+  },
+  {
+    "productId": "PRD-152",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Bintang Zero"
+  },
+  {
+    "productId": "PRD-153",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Zoda Botol"
+  },
+  {
+    "productId": "PRD-154",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Mizone"
+  },
+  {
+    "productId": "PRD-155",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Sprite"
+  },
+  {
+    "productId": "PRD-156",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Fanta"
+  },
+  {
+    "productId": "PRD-157",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Coca-Cola"
+  },
+  {
+    "productId": "PRD-158",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Tehbotol Sosro"
+  },
+  {
+    "productId": "PRD-159",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Frestea"
+  },
+  {
+    "productId": "PRD-160",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Fruit Tea"
+  },
+  {
+    "productId": "PRD-161",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Teh Pucuk Harum"
+  },
+  {
+    "productId": "PRD-162",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Cimory"
+  },
+  {
+    "productId": "PRD-163",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Minuman 1000"
+  },
+  {
+    "productId": "PRD-164",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Okky Jelly Drink 2000"
+  },
+  {
+    "productId": "PRD-165",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Yakult"
+  },
+  {
+    "productId": "PRD-166",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Aqua Botol Besar"
+  },
+  {
+    "productId": "PRD-167",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Aqua Botol Kecil"
+  },
+  {
+    "productId": "PRD-168",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Le Minerale Besar"
+  },
+  {
+    "productId": "PRD-169",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Le Minerale Tanggung"
+  },
+  {
+    "productId": "PRD-170",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Kopikap"
+  },
+  {
+    "productId": "PRD-171",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Kopi Nongkrong"
+  },
+  {
+    "productId": "PRD-172",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Ale-Ale"
+  },
+  {
+    "productId": "PRD-173",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Teh Rio"
+  },
+  {
+    "productId": "PRD-174",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Panther"
+  },
+  {
+    "productId": "PRD-175",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Aquavit Gelas"
+  },
+  {
+    "productId": "PRD-176",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Susu Saset"
+  },
+  {
+    "productId": "PRD-177",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Teh Serbuk"
+  },
+  {
+    "productId": "PRD-178",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Susu Kental Manis"
+  },
+  {
+    "productId": "PRD-179",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Susu Enak"
+  },
+  {
+    "productId": "PRD-180",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Top Coffee Plus"
+  },
+  {
+    "productId": "PRD-181",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Kopi ABC Plus"
+  },
+  {
+    "productId": "PRD-182",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Gula Aren"
+  },
+  {
+    "productId": "PRD-183",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Barista"
+  },
+  {
+    "productId": "PRD-184",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Chocolatos Drink"
+  },
+  {
+    "productId": "PRD-185",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Drink Beng-Beng"
+  },
+  {
+    "productId": "PRD-186",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Teh Tarik"
+  },
+  {
+    "productId": "PRD-187",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Good Day Cappuccino"
+  },
+  {
+    "productId": "PRD-188",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Wedang Bajigur"
+  },
+  {
+    "productId": "PRD-189",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Torabika Cappuccino"
+  },
+  {
+    "productId": "PRD-190",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Kopi Gilus Mix"
+  },
+  {
+    "productId": "PRD-191",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Luwak White Koffie"
+  },
+  {
+    "productId": "PRD-192",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Kopi Kapal Api"
+  },
+  {
+    "productId": "PRD-193",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Kopi Kapal Api 6000"
+  },
+  {
+    "productId": "PRD-194",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Kopi ABC Susu"
+  },
+  {
+    "productId": "PRD-195",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Indocafe Coffeemix"
+  },
+  {
+    "productId": "PRD-196",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Good Day Merah"
+  },
+  {
+    "productId": "PRD-197",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Good Day Coklat"
+  },
+  {
+    "productId": "PRD-198",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Good Day Biru"
+  },
+  {
+    "productId": "PRD-199",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Susu Jahe"
+  },
+  {
+    "productId": "PRD-200",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Wedang Jahe"
+  },
+  {
+    "productId": "PRD-201",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Dancow Bubuk"
+  },
+  {
+    "productId": "PRD-202",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Milo Bubuk"
+  },
+  {
+    "productId": "PRD-203",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "AMH Jahe Merah"
+  },
+  {
+    "productId": "PRD-204",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Marimas"
+  },
+  {
+    "productId": "PRD-205",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Tea Jus"
+  },
+  {
+    "productId": "PRD-206",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "SariWangi Saset"
+  },
+  {
+    "productId": "PRD-207",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Energen Campur"
+  },
+  {
+    "productId": "PRD-208",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Teh Sosro Saset"
+  },
+  {
+    "productId": "PRD-209",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Tehbotol Saset"
+  },
+  {
+    "productId": "PRD-210",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Saus Saset"
+  },
+  {
+    "productId": "PRD-211",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Saus Botol"
+  },
+  {
+    "productId": "PRD-212",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Sambal Terasi"
+  },
+  {
+    "productId": "PRD-213",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Sasa 500"
+  },
+  {
+    "productId": "PRD-214",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Sasa 1000"
+  },
+  {
+    "productId": "PRD-215",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Sasa 100 gr"
+  },
+  {
+    "productId": "PRD-216",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Sasa 250 gr"
+  },
+  {
+    "productId": "PRD-217",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Citrun"
+  },
+  {
+    "productId": "PRD-218",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Fernipan"
+  },
+  {
+    "productId": "PRD-219",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Tepung Maizena"
+  },
+  {
+    "productId": "PRD-220",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Nutrijell"
+  },
+  {
+    "productId": "PRD-221",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Agar-agar"
+  },
+  {
+    "productId": "PRD-222",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Palmia"
+  },
+  {
+    "productId": "PRD-223",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Blue Band"
+  },
+  {
+    "productId": "PRD-224",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Sarden Besar"
+  },
+  {
+    "productId": "PRD-225",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Sarden Kecil"
+  },
+  {
+    "productId": "PRD-226",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Kecap Sedap / SH"
+  },
+  {
+    "productId": "PRD-227",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Kecap Bango Besar"
+  },
+  {
+    "productId": "PRD-228",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Kecap Bango Tanggung"
+  },
+  {
+    "productId": "PRD-229",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Kecap Bango 3000"
+  },
+  {
+    "productId": "PRD-230",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Kecap Bango 1000"
+  },
+  {
+    "productId": "PRD-231",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Kecap Sedaap 2000"
+  },
+  {
+    "productId": "PRD-232",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Minyak Goreng Fetta Gelas"
+  },
+  {
+    "productId": "PRD-233",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Minyak Goreng Fetta 900 ml"
+  },
+  {
+    "productId": "PRD-234",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Minyak Goreng Fetta 450 ml"
+  },
+  {
+    "productId": "PRD-235",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Minyak Goreng Fetta Saset"
+  },
+  {
+    "productId": "PRD-236",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Minyakita 1 Liter"
+  },
+  {
+    "productId": "PRD-237",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Minyak Curah"
+  },
+  {
+    "productId": "PRD-238",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Tepung Terigu Segitiga Biru"
+  },
+  {
+    "productId": "PRD-239",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Tepung Beras"
+  },
+  {
+    "productId": "PRD-240",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Tepung Sagu Terigu"
+  },
+  {
+    "productId": "PRD-241",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Cuka"
+  },
+  {
+    "productId": "PRD-242",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Garam Halus"
+  },
+  {
+    "productId": "PRD-243",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Garam Kasar"
+  },
+  {
+    "productId": "PRD-244",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Gula Putih"
+  },
+  {
+    "productId": "PRD-245",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Gula 1000"
+  },
+  {
+    "productId": "PRD-246",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Bumbu Racik Campur"
+  },
+  {
+    "productId": "PRD-247",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Kunyit Bubuk"
+  },
+  {
+    "productId": "PRD-248",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Lada Bubuk"
+  },
+  {
+    "productId": "PRD-249",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Ketumbar Bubuk"
+  },
+  {
+    "productId": "PRD-250",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "BonCabe"
+  },
+  {
+    "productId": "PRD-251",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Saori Saus Tiram"
+  },
+  {
+    "productId": "PRD-252",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Terasi ABC"
+  },
+  {
+    "productId": "PRD-253",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Beras 8500"
+  },
+  {
+    "productId": "PRD-254",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Beras 9000"
+  },
+  {
+    "productId": "PRD-255",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Beras 10000"
+  },
+  {
+    "productId": "PRD-256",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Bumbu 500"
+  },
+  {
+    "productId": "PRD-257",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Lada Biji 5000"
+  },
+  {
+    "productId": "PRD-258",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Telur"
+  },
+  {
+    "productId": "PRD-259",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Pemanis Lonceng"
+  },
+  {
+    "productId": "PRD-260",
+    "category": "Sembako, Bahan Kue & Bumbu Dapur",
+    "name": "Santan Kara"
+  },
+  {
+    "productId": "PRD-261",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Roma Malkist"
+  },
+  {
+    "productId": "PRD-262",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Roma Kelapa"
+  },
+  {
+    "productId": "PRD-263",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Rotco"
+  },
+  {
+    "productId": "PRD-264",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Pop Mie Campur"
+  },
+  {
+    "productId": "PRD-265",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Pop Mie Sedaap"
+  },
+  {
+    "productId": "PRD-266",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Mie Sedaap Buldak"
+  },
+  {
+    "productId": "PRD-267",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Mie Sedaap Selection"
+  },
+  {
+    "productId": "PRD-268",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Mie Sedaap Kari Spesial"
+  },
+  {
+    "productId": "PRD-269",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Mie Sedaap Goreng"
+  },
+  {
+    "productId": "PRD-270",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Mi Telur"
+  },
+  {
+    "productId": "PRD-271",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Bihun Isi 2"
+  },
+  {
+    "productId": "PRD-272",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Bihun Isi 4"
+  },
+  {
+    "productId": "PRD-273",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Soun"
+  },
+  {
+    "productId": "PRD-274",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Indomie Ayam Bawang"
+  },
+  {
+    "productId": "PRD-275",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Indomie Goreng"
+  },
+  {
+    "productId": "PRD-276",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Indomie Soto"
+  },
+  {
+    "productId": "PRD-277",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Indomie Ayam Geprek"
+  },
+  {
+    "productId": "PRD-278",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Indomie Rendang"
+  },
+  {
+    "productId": "PRD-279",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Sarimi Isi 2 Goreng"
+  },
+  {
+    "productId": "PRD-280",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Sarimi Isi 2 Soto"
+  },
+  {
+    "productId": "PRD-281",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Sarimi Isi 2 Bakso"
+  },
+  {
+    "productId": "PRD-282",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Mie Sukses's Isi 2 Ayam Bawang"
+  },
+  {
+    "productId": "PRD-283",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Mie Sukses's Isi 2 Ayam Geprek"
+  },
+  {
+    "productId": "PRD-284",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Tepung Pisang Goreng Kobe"
+  },
+  {
+    "productId": "PRD-285",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Tepung Bumbu Sasa 3000"
+  },
+  {
+    "productId": "PRD-286",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Super Bubur"
+  },
+  {
+    "productId": "PRD-287",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Jajanan 2000"
+  },
+  {
+    "productId": "PRD-288",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Jajanan 1000"
+  },
+  {
+    "productId": "PRD-289",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Jajanan 500"
+  },
+  {
+    "productId": "PRD-290",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Mie Gelas"
+  },
+  {
+    "productId": "PRD-291",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Cimory Es Krim"
+  },
+  {
+    "productId": "PRD-292",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Ice Cream Boba"
+  },
+  {
+    "productId": "PRD-293",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Ice Mangga"
+  },
+  {
+    "productId": "PRD-294",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Ice Stroberi"
+  },
+  {
+    "productId": "PRD-295",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Ice Moci"
+  },
+  {
+    "productId": "PRD-296",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Ice Nanas"
+  },
+  {
+    "productId": "PRD-297",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Ice Semangka"
+  },
+  {
+    "productId": "PRD-298",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Kiko Plastik"
+  },
+  {
+    "productId": "PRD-299",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Permen Kis"
+  },
+  {
+    "productId": "PRD-300",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Mentos"
+  },
+  {
+    "productId": "PRD-301",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Yupi"
+  },
+  {
+    "productId": "PRD-302",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Kopiko"
+  },
+  {
+    "productId": "PRD-303",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Pepsodent 75 gr"
+  },
+  {
+    "productId": "PRD-304",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Pepsodent 190 gr"
+  },
+  {
+    "productId": "PRD-305",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Ciptadent"
+  },
+  {
+    "productId": "PRD-306",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Shinzui"
+  },
+  {
+    "productId": "PRD-307",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Giv"
+  },
+  {
+    "productId": "PRD-308",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Dettol"
+  },
+  {
+    "productId": "PRD-309",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Lifebuoy"
+  },
+  {
+    "productId": "PRD-310",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Lux"
+  },
+  {
+    "productId": "PRD-311",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Citra"
+  },
+  {
+    "productId": "PRD-312",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Citra 1000"
+  },
+  {
+    "productId": "PRD-313",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Nuvo"
+  },
+  {
+    "productId": "PRD-314",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Gatsby Parfum Baju"
+  },
+  {
+    "productId": "PRD-315",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Gatsby Minyak Rambut Merah"
+  },
+  {
+    "productId": "PRD-316",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Hand & Body Marina"
+  },
+  {
+    "productId": "PRD-317",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Sikat Gigi Formula"
+  },
+  {
+    "productId": "PRD-318",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Charm 500"
+  },
+  {
+    "productId": "PRD-319",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Charm Malam"
+  },
+  {
+    "productId": "PRD-320",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Charm Kotak"
+  },
+  {
+    "productId": "PRD-321",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Bedak Salicyl"
+  },
+  {
+    "productId": "PRD-322",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Bedak Nasional"
+  },
+  {
+    "productId": "PRD-323",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Sampo Zinc"
+  },
+  {
+    "productId": "PRD-324",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Sampo Lifebuoy"
+  },
+  {
+    "productId": "PRD-325",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Sampo Clear"
+  },
+  {
+    "productId": "PRD-326",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Sampo Sunsilk"
+  },
+  {
+    "productId": "PRD-327",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Sampo Head & Shoulders"
+  },
+  {
+    "productId": "PRD-328",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Sampo Pantene"
+  },
+  {
+    "productId": "PRD-329",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Sampo Dove"
+  },
+  {
+    "productId": "PRD-330",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Kondisioner Pantene"
+  },
+  {
+    "productId": "PRD-331",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Rexona Saset"
+  },
+  {
+    "productId": "PRD-332",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Fair & Lovely Sabun"
+  },
+  {
+    "productId": "PRD-333",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Fair & Lovely Cream"
+  },
+  {
+    "productId": "PRD-334",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Garnier Saset"
+  },
+  {
+    "productId": "PRD-335",
+    "category": "Sabun, Perawatan Tubuh & Kosmetik",
+    "name": "Pomade"
+  },
+  {
+    "productId": "PRD-336",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Tisu Paseo Tanggung"
+  },
+  {
+    "productId": "PRD-337",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Tisu Paseo Besar"
+  },
+  {
+    "productId": "PRD-338",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Isolasi / Solasi"
+  },
+  {
+    "productId": "PRD-339",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Kapur Ajaib"
+  },
+  {
+    "productId": "PRD-340",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Lampu Besar"
+  },
+  {
+    "productId": "PRD-341",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Cotton Bud (Katembaat)"
+  },
+  {
+    "productId": "PRD-342",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Masker"
+  },
+  {
+    "productId": "PRD-343",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Baterai ABC Kecil"
+  },
+  {
+    "productId": "PRD-344",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Pisau Cukur Gillette Goal"
+  },
+  {
+    "productId": "PRD-345",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Pisau Cukur Gillette Super Thin / Sward"
+  },
+  {
+    "productId": "PRD-346",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Pisau Cukur Gillette Tiger"
+  },
+  {
+    "productId": "PRD-347",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Lilin"
+  },
+  {
+    "productId": "PRD-348",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Sikat Kayu"
+  },
+  {
+    "productId": "PRD-349",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Vixal"
+  },
+  {
+    "productId": "PRD-350",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Harpic"
+  },
+  {
+    "productId": "PRD-351",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Sunlight 5000"
+  },
+  {
+    "productId": "PRD-352",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Sunlight Besar"
+  },
+  {
+    "productId": "PRD-353",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Sunlight 2000"
+  },
+  {
+    "productId": "PRD-354",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Mama Lemon 1000"
+  },
+  {
+    "productId": "PRD-355",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Karet Gelang"
+  },
+  {
+    "productId": "PRD-356",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Spons Cuci Piring"
+  },
+  {
+    "productId": "PRD-357",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Pisau Gorden"
+  },
+  {
+    "productId": "PRD-358",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Gelity Gold Kuning"
+  },
+  {
+    "productId": "PRD-359",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Goliat Biru"
+  },
+  {
+    "productId": "PRD-360",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Sabun Colek Ekonomi 1000"
+  },
+  {
+    "productId": "PRD-361",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Sabun Colek Ekonomi 2000"
+  },
+  {
+    "productId": "PRD-362",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Sabun Colek Ekonomi 500"
+  },
+  {
+    "productId": "PRD-363",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Tambas"
+  },
+  {
+    "productId": "PRD-364",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Daia 1000"
+  },
+  {
+    "productId": "PRD-365",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Rinso 1000"
+  },
+  {
+    "productId": "PRD-366",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "HIT Obat Nyamuk Bakar"
+  },
+  {
+    "productId": "PRD-367",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Soffell Autan"
+  },
+  {
+    "productId": "PRD-368",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Soffell Bengkuang"
+  },
+  {
+    "productId": "PRD-369",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Kit Motor Pengkilap"
+  },
+  {
+    "productId": "PRD-370",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Kispray"
+  },
+  {
+    "productId": "PRD-371",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Rapika"
+  },
+  {
+    "productId": "PRD-372",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Sun Campur"
+  },
+  {
+    "productId": "PRD-373",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "So Klin Liquid"
+  },
+  {
+    "productId": "PRD-374",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Rinso Cair"
+  },
+  {
+    "productId": "PRD-375",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "So Klin Lantai"
+  },
+  {
+    "productId": "PRD-376",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "MamyPoko XXL"
+  },
+  {
+    "productId": "PRD-377",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "MamyPoko XL"
+  },
+  {
+    "productId": "PRD-378",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "MamyPoko L"
+  },
+  {
+    "productId": "PRD-379",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "MamyPoko M"
+  },
+  {
+    "productId": "PRD-380",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "MamyPoko S"
+  },
+  {
+    "productId": "PRD-381",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Proclin"
+  },
+  {
+    "productId": "PRD-382",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Molto 500"
+  },
+  {
+    "productId": "PRD-383",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Sandal Swallow"
+  },
+  {
+    "productId": "PRD-384",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Tali Rafia / Lavia"
+  },
+  {
+    "productId": "PRD-385",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Celengan"
+  },
+  {
+    "productId": "PRD-386",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Arang"
+  },
+  {
+    "productId": "PRD-387",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Plastik Bison"
+  },
+  {
+    "productId": "PRD-388",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Nanas Tanggung"
+  },
+  {
+    "productId": "PRD-389",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Nanas Kecil"
+  },
+  {
+    "productId": "PRD-390",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Klom Besar"
+  },
+  {
+    "productId": "PRD-391",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Klom Kecil"
+  },
+  {
+    "productId": "PRD-392",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Kertas Nasi 6000"
+  },
+  {
+    "productId": "PRD-393",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Kertas Nasi 1000"
+  },
+  {
+    "productId": "PRD-394",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Kertas Nasi 2000"
+  },
+  {
+    "productId": "PRD-395",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Amplop"
+  },
+  {
+    "productId": "PRD-396",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Kartu Domino"
+  },
+  {
+    "productId": "PRD-397",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Remi"
+  },
+  {
+    "productId": "PRD-398",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Tipe-X"
+  },
+  {
+    "productId": "PRD-399",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Isi Staples"
+  },
+  {
+    "productId": "PRD-400",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Lem Kertas V-Tec / Vikol"
+  },
+  {
+    "productId": "PRD-401",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Lem Power 2000"
+  },
+  {
+    "productId": "PRD-402",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Lem Power 3000"
+  },
+  {
+    "productId": "PRD-403",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Pensil Standard"
+  },
+  {
+    "productId": "PRD-404",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Pensil Joyko"
+  },
+  {
+    "productId": "PRD-405",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Gel Ink Pen"
+  },
+  {
+    "productId": "PRD-406",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Kertas Kado"
+  },
+  {
+    "productId": "PRD-407",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Kiskors"
+  },
+  {
+    "productId": "PRD-408",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Gas Isi"
+  },
+  {
+    "productId": "PRD-409",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Gas Kosong"
+  },
+  {
+    "productId": "PRD-410",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Aqua Galon Isi"
+  },
+  {
+    "productId": "PRD-411",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Aqua Galon Kosong"
+  },
+  {
+    "productId": "PRD-412",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Pertamax"
+  },
+  {
+    "productId": "PRD-413",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Pertalite"
+  },
+  {
+    "productId": "PRD-414",
+    "category": "Alat Tulis Kantor (ATK) & Lain-lain",
+    "name": "Pebisan"
+  }
+]
