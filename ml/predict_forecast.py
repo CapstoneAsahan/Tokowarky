@@ -1,4 +1,4 @@
-import os, re, glob, joblib
+import argparse, os, re, glob, joblib
 import numpy as np
 import pandas as pd
 import tensorflow as tf
@@ -6,6 +6,10 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--product-id")
+args = parser.parse_args()
 
 load_dotenv()
 engine = create_engine(os.environ["DATABASE_URL"].split("?")[0])
@@ -18,11 +22,17 @@ def buat_slug(teks: str) -> str:
     teks = re.sub(r'[^a-z0-9]+', '_', teks)
     return teks.strip('_')
 
-# 1. Ambil semua produk dari database & buat peta slug -> data produk
+# 1. Ambil produk dari database & buat peta slug -> data produk
 with engine.connect() as conn:
-    semua_produk = conn.execute(
-        text("SELECT id, name, current_stock FROM products")
-    ).fetchall()
+    if args.product_id:
+        semua_produk = conn.execute(
+            text("SELECT id, name, current_stock FROM products WHERE id = :pid"),
+            {"pid": args.product_id},
+        ).fetchall()
+    else:
+        semua_produk = conn.execute(
+            text("SELECT id, name, current_stock FROM products")
+        ).fetchall()
 
 peta_slug_produk = {
     buat_slug(row.name): {
@@ -36,8 +46,21 @@ peta_slug_produk = {
 MODEL_DIR = os.path.join(os.path.dirname(__file__), "models_warky")
 hasil_upsert = []
 
-# 2. Looping semua file model_<slug>.keras di folder models_warky
-for model_path in glob.glob(os.path.join(MODEL_DIR, "model_*.keras")):
+if args.product_id:
+    target_slug = next(iter(peta_slug_produk), None)
+    if target_slug:
+        target_model = os.path.join(MODEL_DIR, f"model_{target_slug}.keras")
+        model_paths = [target_model] if os.path.isfile(target_model) else []
+        if not model_paths:
+            print(f"[PENDING] Model untuk produk '{target_slug}' belum tersedia.")
+    else:
+        model_paths = []
+        print("[PENDING] Produk tidak ditemukan atau sudah tidak tersedia.")
+else:
+    model_paths = glob.glob(os.path.join(MODEL_DIR, "model_*.keras"))
+
+# 2. Looping model yang tersedia di folder models_warky
+for model_path in model_paths:
     slug = os.path.basename(model_path).replace("model_", "").replace(".keras", "")
     scaler_path = os.path.join(MODEL_DIR, f"scaler_{slug}.pkl")
 

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/rbac";
 import { recordAuditLog } from "@/lib/audit";
+import { dispatchForecastWorkflow } from "@/lib/forecast-workflow";
 import { slugify } from "@/lib/utils";
 
 const importRowSchema = z.object({
@@ -105,7 +106,31 @@ export async function POST(request: NextRequest) {
       metadata: results,
     });
 
-    return NextResponse.json({ data: results });
+    let forecastTrigger:
+      | { status: "not_needed" }
+      | { status: "requested" }
+      | { status: "failed"; error: string } = { status: "not_needed" };
+
+    if (results.created > 0) {
+      try {
+        await dispatchForecastWorkflow();
+        forecastTrigger = { status: "requested" };
+      } catch (error) {
+        console.error(
+          "[POST /api/products/import] Forecast dispatch failed",
+          error
+        );
+        forecastTrigger = {
+          status: "failed",
+          error:
+            error instanceof Error
+              ? error.message
+              : "Prediksi otomatis gagal dijalankan.",
+        };
+      }
+    }
+
+    return NextResponse.json({ data: results, forecastTrigger });
   } catch (err) {
     console.error("[POST /api/products/import]", err);
     return NextResponse.json(
