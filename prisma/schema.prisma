@@ -31,21 +31,20 @@ model categories {
   products  products[]
 }
 
-model forecasts {
-  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  product_id       String    @unique @db.Uuid
-  generated_at     DateTime  @default(now()) @db.Timestamptz(6)
-  avg_daily_demand Decimal   @db.Decimal(10, 2)
-  lead_time_days   Int
-  safety_stock     Decimal   @db.Decimal(10, 2)
-  reorder_point    Decimal   @db.Decimal(10, 2)
-  recommended_qty  Int
-  recommended_date DateTime? @db.Date
-  data_sufficiency String    @db.VarChar(30)
-  method_version   String    @db.VarChar(50)
-  products         products  @relation(fields: [product_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+model Forecasts {
+  id              String   @id @default(uuid())
+  productId       String   @db.Uuid
+  products        products @relation(fields: [productId], references: [id], onDelete: Cascade)
+  tanggalPrediksi DateTime @db.Date
+  stokSaatIni     Int
+  prediksi7Hari   Int
+  leadTimeHari    Int      @default(1)
+  safetyStock     Int      @default(0)
+  saranRestock    Int
+  status          String   // "KRITIS" | "WASPADA" | "AMAN"
+  createdAt       DateTime @default(now())
 
-  @@index([generated_at], map: "idx_forecasts_generated_at")
+  @@unique([productId, tanggalPrediksi])
 }
 
 model product_suppliers {
@@ -74,7 +73,7 @@ model products {
   icon              String              @db.VarChar(50)
   color             String              @db.VarChar(20)
   is_archived       Boolean             @default(false)
-  forecasts         forecasts?
+  forecasts         Forecasts[]
   product_suppliers product_suppliers[]
   categories        categories          @relation(fields: [category_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   stock_movements   stock_movements[]

@@ -25,6 +25,7 @@ yarn-error.log*
 # local env files
 .env
 .env*.local
+/.env*
 C02 - DB_Handoff_TokoWarky/Credential_Warky.txt
 
 # backups
@@ -33,3 +34,10 @@ C02 - DB_Handoff_TokoWarky/Credential_Warky.txt
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# virtual environment
+.venv/
+
+# python
+__pycache__/
+*.py[cod]
