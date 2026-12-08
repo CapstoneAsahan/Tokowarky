@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/rbac";
 import { recordAuditLog } from "@/lib/audit";
+import { dispatchForecastWorkflow } from "@/lib/forecast-workflow";
 import { getProductImageMap, setProductImage } from "@/lib/product-images";
 
 const createProductSchema = z.object({
@@ -130,8 +131,26 @@ export async function POST(request: NextRequest) {
       afterJson: { ...created, image_url: data.image_url ?? null },
     });
 
+    let forecastTrigger: { status: "requested" } | { status: "failed"; error: string };
+    try {
+      await dispatchForecastWorkflow(created.id);
+      forecastTrigger = { status: "requested" };
+    } catch (error) {
+      console.error("[POST /api/products] Forecast dispatch failed", error);
+      forecastTrigger = {
+        status: "failed",
+        error:
+          error instanceof Error
+            ? error.message
+            : "Prediksi otomatis gagal dijalankan.",
+      };
+    }
+
     return NextResponse.json(
-      { data: { ...created, image_url: data.image_url ?? null } },
+      {
+        data: { ...created, image_url: data.image_url ?? null },
+        forecastTrigger,
+      },
       { status: 201 }
     );
   } catch (err) {

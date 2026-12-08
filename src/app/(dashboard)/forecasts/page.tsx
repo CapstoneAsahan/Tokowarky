@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BarChart3, RefreshCw, Search } from "lucide-react";
+import { useSession } from "next-auth/react";
+import { BarChart3, Play, RefreshCw, Search } from "lucide-react";
 import { Button, Card, Input, Badge } from "@/components/ui/primitives";
 
 interface Forecast {
@@ -23,6 +24,19 @@ interface Forecast {
 interface ForecastResponse {
   data: Forecast[];
   forecastDate: string | null;
+  unavailableProducts: ForecastProduct[];
+  error?: string;
+}
+
+interface ForecastProduct {
+  id: string;
+  sku: string;
+  name: string;
+  unit: string;
+}
+
+interface ForecastRunResponse {
+  data?: { workflowUrl: string };
   error?: string;
 }
 
@@ -50,12 +64,20 @@ function formatForecastDate(value: string) {
 }
 
 export default function ForecastsPage() {
+  const { data: session } = useSession();
+  const isOwner = session?.user?.role === "owner";
   const [forecasts, setForecasts] = useState<Forecast[]>([]);
+  const [unavailableProducts, setUnavailableProducts] = useState<
+    ForecastProduct[]
+  >([]);
   const [forecastDate, setForecastDate] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [dispatching, setDispatching] = useState(false);
+  const [runNotice, setRunNotice] = useState<string | null>(null);
+  const [runError, setRunError] = useState<string | null>(null);
 
   const loadForecasts = useCallback(async () => {
     setLoading(true);
@@ -68,6 +90,7 @@ export default function ForecastsPage() {
       }
       setForecasts(result.data);
       setForecastDate(result.forecastDate);
+      setUnavailableProducts(result.unavailableProducts);
     } catch (loadError) {
       setError(
         loadError instanceof Error
@@ -76,6 +99,35 @@ export default function ForecastsPage() {
       );
     } finally {
       setLoading(false);
+    }
+  }, []);
+
+  const requestForecastRun = useCallback(async () => {
+    setDispatching(true);
+    setRunNotice(null);
+    setRunError(null);
+    try {
+      const response = await fetch("/api/forecasts/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const result = (await response.json()) as ForecastRunResponse;
+      if (!response.ok) {
+        throw new Error(result.error ?? "Gagal memulai prediksi stok.");
+      }
+      if (!result.data?.workflowUrl) {
+        throw new Error("GitHub tidak mengembalikan tautan proses prediksi.");
+      }
+      setRunNotice(result.data.workflowUrl);
+    } catch (runError) {
+      setRunError(
+        runError instanceof Error
+          ? runError.message
+          : "Terjadi kesalahan saat memulai prediksi."
+      );
+    } finally {
+      setDispatching(false);
     }
   }, []);
 
@@ -97,6 +149,17 @@ export default function ForecastsPage() {
     });
   }, [forecasts, query, statusFilter]);
 
+  const filteredUnavailableProducts = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase("id");
+    if (statusFilter) return [];
+    return unavailableProducts.filter(
+      (product) =>
+        !normalizedQuery ||
+        product.name.toLocaleLowerCase("id").includes(normalizedQuery) ||
+        product.sku.toLocaleLowerCase("id").includes(normalizedQuery)
+    );
+  }, [query, statusFilter, unavailableProducts]);
+
   const restockCount = forecasts.filter((forecast) => forecast.saranRestock > 0).length;
   const criticalCount = forecasts.filter(
     (forecast) => forecast.status === "KRITIS"
@@ -115,24 +178,62 @@ export default function ForecastsPage() {
           </p>
           {forecastDate && (
             <p className="mt-2 text-xs text-slate-500">
-              Data prediksi: {formatForecastDate(forecastDate)}
+              Pembaruan terakhir: {formatForecastDate(forecastDate)}
             </p>
           )}
         </div>
-        <Button
-          variant="outline"
-          onClick={loadForecasts}
-          disabled={loading}
-          className="min-h-11"
-          aria-label="Segarkan hasil prediksi"
-        >
-          <RefreshCw
-            className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
-            aria-hidden="true"
-          />
-          Segarkan
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {isOwner && (
+            <Button
+              onClick={requestForecastRun}
+              disabled={dispatching}
+              className="min-h-11"
+              aria-label="Jalankan prediksi stok untuk semua produk"
+            >
+              <Play className="h-4 w-4" aria-hidden="true" />
+              {dispatching ? "Mengirim..." : "Jalankan Prediksi"}
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            onClick={loadForecasts}
+            disabled={loading}
+            className="min-h-11"
+            aria-label="Segarkan hasil prediksi"
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
+            Segarkan
+          </Button>
+        </div>
       </div>
+
+      {runNotice && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900"
+        >
+          <p>
+            Prediksi dikirim. Segarkan daftar setelah proses selesai untuk
+            melihat hasil terbaru.
+          </p>
+          <a
+            href={runNotice}
+            target="_blank"
+            rel="noreferrer"
+            className="font-semibold underline underline-offset-2"
+          >
+            Lihat proses di GitHub Actions
+          </a>
+        </div>
+      )}
+      {runError && (
+        <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          Prediksi tidak berhasil dimulai: {runError}
+        </div>
+      )}
 
       {error ? (
         <div role="alert">
@@ -152,7 +253,7 @@ export default function ForecastsPage() {
             Memuat hasil prediksi stok...
           </Card>
         </div>
-      ) : forecasts.length === 0 ? (
+      ) : forecasts.length === 0 && unavailableProducts.length === 0 ? (
         <Card className="flex min-h-64 flex-col items-center justify-center p-6 text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-primary">
             <BarChart3 className="h-6 w-6" aria-hidden="true" />
@@ -161,21 +262,28 @@ export default function ForecastsPage() {
             Belum ada hasil prediksi
           </h2>
           <p className="mt-1 max-w-md text-sm text-slate-600">
-            Hasil akan tampil setelah proses prediksi stok berhasil dijalankan.
+            Belum ada produk aktif untuk ditampilkan. Tambahkan produk untuk
+            memulai.
           </p>
         </Card>
       ) : (
         <>
-          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-700">
-            <p>
-              <span className="font-semibold tabular-nums">{restockCount}</span>{" "}
-              produk disarankan untuk restok
-            </p>
-            <p>
-              <span className="font-semibold tabular-nums">{criticalCount}</span>{" "}
-              produk berstatus kritis
-            </p>
-          </div>
+          {forecasts.length > 0 && (
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-700">
+              <p>
+                <span className="font-semibold tabular-nums">
+                  {restockCount}
+                </span>{" "}
+                produk disarankan untuk restok
+              </p>
+              <p>
+                <span className="font-semibold tabular-nums">
+                  {criticalCount}
+                </span>{" "}
+                produk berstatus kritis
+              </p>
+            </div>
+          )}
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <div className="w-full sm:max-w-sm">
@@ -220,7 +328,8 @@ export default function ForecastsPage() {
             </div>
           </div>
 
-          {filteredForecasts.length === 0 ? (
+          {filteredForecasts.length === 0 &&
+          filteredUnavailableProducts.length === 0 ? (
             <Card className="p-8 text-center">
               <p className="font-medium text-slate-900">
                 Produk tidak ditemukan
@@ -239,7 +348,7 @@ export default function ForecastsPage() {
                 Hapus filter
               </Button>
             </Card>
-          ) : (
+          ) : filteredForecasts.length > 0 ? (
             <Card className="overflow-hidden">
               <div className="hidden grid-cols-[minmax(0,1fr)_repeat(4,110px)] gap-4 border-b border-slate-100 bg-slate-50/70 px-4 py-3 text-xs font-medium text-slate-600 sm:grid">
                 <span>Produk</span>
@@ -261,6 +370,9 @@ export default function ForecastsPage() {
                         </p>
                         <p className="mt-0.5 font-mono text-xs text-slate-600">
                           {forecast.products.sku}
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          Prediksi: {formatForecastDate(forecast.tanggalPrediksi)}
                         </p>
                       </div>
                       <Badge
@@ -308,6 +420,39 @@ export default function ForecastsPage() {
                         </p>
                       </div>
                     </div>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ) : null}
+
+          {filteredUnavailableProducts.length > 0 && (
+            <Card className="overflow-hidden">
+              <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+                <h2 className="text-sm font-semibold text-slate-900">
+                  Prediksi belum tersedia
+                </h2>
+                <p className="mt-1 text-xs text-slate-600">
+                  Belum ada hasil prediksi tersimpan untuk produk berikut.
+                </p>
+              </div>
+              <ul className="divide-y divide-slate-100">
+                {filteredUnavailableProducts.map((product) => (
+                  <li
+                    key={product.id}
+                    className="flex min-w-0 items-center justify-between gap-3 px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-slate-900">
+                        {product.name}
+                      </p>
+                      <p className="mt-0.5 font-mono text-xs text-slate-600">
+                        {product.sku} · {product.unit}
+                      </p>
+                    </div>
+                    <Badge variant="outline" className="shrink-0">
+                      Belum tersedia
+                    </Badge>
                   </li>
                 ))}
               </ul>

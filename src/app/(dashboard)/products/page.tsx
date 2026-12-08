@@ -221,11 +221,19 @@ export default function ProductsPage() {
         return;
       }
 
-      toast.success(
-        editingProduct
-          ? "Data barang berhasil diperbarui"
-          : "Barang baru berhasil ditambahkan"
-      );
+      if (editingProduct) {
+        toast.success("Data barang berhasil diperbarui");
+      } else if (json.forecastTrigger?.status === "requested") {
+        toast.success(
+          "Barang berhasil ditambahkan. Prediksi stok otomatis sudah diminta."
+        );
+      } else {
+        toast.error(
+          `Barang berhasil ditambahkan, tetapi prediksi otomatis gagal dipicu: ${
+            json.forecastTrigger?.error ?? "Status pemicu tidak tersedia."
+          }`
+        );
+      }
       setProductSheetOpen(false);
       loadData();
     } finally {
@@ -326,9 +334,23 @@ export default function ProductsPage() {
         toast.error(json.error ?? "Impor CSV gagal");
         return;
       }
-      toast.success(
-        `Impor selesai: ${json.data.created} ditambahkan, ${json.data.skipped} dilewati.`
-      );
+      const importMessage = `Impor selesai: ${json.data.created} ditambahkan, ${json.data.skipped} dilewati.`;
+      if (
+        json.data.created > 0 &&
+        json.forecastTrigger?.status === "failed"
+      ) {
+        toast.error(
+          `${importMessage} Prediksi otomatis gagal dipicu: ${json.forecastTrigger.error}`
+        );
+      } else {
+        toast.success(
+          `${importMessage}${
+            json.forecastTrigger?.status === "requested"
+              ? " Prediksi otomatis sudah diminta."
+              : ""
+          }`
+        );
+      }
       setImportSheetOpen(false);
       setCsvRows([]);
       loadData();
