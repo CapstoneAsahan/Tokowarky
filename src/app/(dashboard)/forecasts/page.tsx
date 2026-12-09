@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
-import { BarChart3, Play, RefreshCw, Search } from "lucide-react";
+import { BarChart3, CircleDot, Play, RefreshCw, Search } from "lucide-react";
 import { Button, Card, Input, Badge } from "@/components/ui/primitives";
+import { FilterDropdown } from "@/components/ui/filter-dropdown";
 
 interface Forecast {
   id: string;
@@ -79,15 +80,20 @@ export default function ForecastsPage() {
   const [runNotice, setRunNotice] = useState<string | null>(null);
   const [runError, setRunError] = useState<string | null>(null);
 
+  const fetchForecasts = useCallback(async () => {
+    const response = await fetch("/api/forecasts", { cache: "no-store" });
+    const result = (await response.json()) as ForecastResponse;
+    if (!response.ok) {
+      throw new Error(result.error ?? "Gagal memuat hasil prediksi stok.");
+    }
+    return result;
+  }, []);
+
   const loadForecasts = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch("/api/forecasts", { cache: "no-store" });
-      const result = (await response.json()) as ForecastResponse;
-      if (!response.ok) {
-        throw new Error(result.error ?? "Gagal memuat hasil prediksi stok.");
-      }
+      const result = await fetchForecasts();
       setForecasts(result.data);
       setForecastDate(result.forecastDate);
       setUnavailableProducts(result.unavailableProducts);
@@ -100,7 +106,7 @@ export default function ForecastsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchForecasts]);
 
   const requestForecastRun = useCallback(async () => {
     setDispatching(true);
@@ -132,8 +138,30 @@ export default function ForecastsPage() {
   }, []);
 
   useEffect(() => {
-    void loadForecasts();
-  }, [loadForecasts]);
+    let active = true;
+    void fetchForecasts()
+      .then((result) => {
+        if (!active) return;
+        setForecasts(result.data);
+        setForecastDate(result.forecastDate);
+        setUnavailableProducts(result.unavailableProducts);
+        setError(null);
+      })
+      .catch((loadError: unknown) => {
+        if (!active) return;
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : "Terjadi kesalahan saat memuat hasil prediksi stok."
+        );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fetchForecasts]);
 
   const filteredForecasts = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase("id");
@@ -308,23 +336,33 @@ export default function ForecastsPage() {
               </div>
             </div>
             <div className="w-full sm:w-48">
-              <label
-                htmlFor="forecast-status"
-                className="mb-1.5 block text-xs font-medium text-slate-700"
-              >
+              <span className="mb-1.5 block text-xs font-medium text-slate-700">
                 Status
-              </label>
-              <select
-                id="forecast-status"
+              </span>
+              <FilterDropdown
+                ariaLabel="Filter status prediksi"
                 value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value)}
-                className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-              >
-                <option value="">Semua status</option>
-                <option value="KRITIS">Kritis</option>
-                <option value="WASPADA">Waspada</option>
-                <option value="AMAN">Aman</option>
-              </select>
+                onChange={setStatusFilter}
+                className="w-full"
+                options={[
+                  { value: "", label: "Semua Status", icon: CircleDot },
+                  {
+                    value: "KRITIS",
+                    label: "Kritis",
+                    dotClassName: "bg-red-500",
+                  },
+                  {
+                    value: "WASPADA",
+                    label: "Waspada",
+                    dotClassName: "bg-slate-900",
+                  },
+                  {
+                    value: "AMAN",
+                    label: "Aman",
+                    dotClassName: "bg-emerald-500",
+                  },
+                ]}
+              />
             </div>
           </div>
 

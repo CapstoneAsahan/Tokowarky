@@ -11,6 +11,7 @@ import {
   ArrowDownUp,
   Truck,
   BarChart3,
+  TrendingUp,
   ShieldCheck,
   Settings,
   PanelLeftOpen,
@@ -33,6 +34,7 @@ const CORE_ITEMS: NavItem[] = [
   { href: "/pos", label: "Kasir POS", icon: ShoppingCart },
   { href: "/products", label: "Produk", icon: Package },
   { href: "/transactions", label: "Riwayat", icon: ReceiptText },
+  { href: "/forecasts", label: "Prediksi Stok", icon: TrendingUp },
 ];
 
 const OWNER_ITEMS: NavItem[] = [

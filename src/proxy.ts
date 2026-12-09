@@ -11,7 +11,6 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api/auth") ||
     pathname.startsWith("/api/cron") ||
-    pathname === "/api/register" ||
     pathname.startsWith("/favicon") ||
     pathname.includes(".")
   ) {
