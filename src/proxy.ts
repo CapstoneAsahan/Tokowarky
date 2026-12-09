@@ -4,12 +4,13 @@ import { getToken } from "next-auth/jwt";
 
 const OWNER_ONLY_PREFIXES = ["/stock", "/suppliers", "/reports", "/audit", "/settings"];
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api/auth") ||
+    pathname.startsWith("/api/cron") ||
     pathname.startsWith("/favicon") ||
     pathname.includes(".")
   ) {

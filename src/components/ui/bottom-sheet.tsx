@@ -12,6 +12,7 @@ interface BottomSheetProps {
   children: React.ReactNode;
   footer?: React.ReactNode;
   maxWidthClass?: string;
+  hideCloseButton?: boolean;
 }
 
 export function BottomSheet({
@@ -22,6 +23,7 @@ export function BottomSheet({
   children,
   footer,
   maxWidthClass = "max-w-2xl",
+  hideCloseButton = false,
 }: BottomSheetProps) {
   const [dragY, setDragY] = useState(0);
   const [expanded, setExpanded] = useState(false);
@@ -157,15 +159,17 @@ export function BottomSheet({
               <p className="mt-0.5 text-sm text-slate-500">{description}</p>
             )}
           </div>
-          <button
-            type="button"
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={handleClose}
-            className="rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
-            aria-label="Tutup panel"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          {!hideCloseButton && (
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={handleClose}
+              className="rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+              aria-label="Tutup panel"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          )}
         </div>
 
         {/* Scrollable body */}

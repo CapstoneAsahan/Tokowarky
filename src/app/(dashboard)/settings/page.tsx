@@ -9,6 +9,10 @@ import {
   Shield,
   CheckCircle2,
   XCircle,
+  FileSpreadsheet,
+  RotateCcw,
+  CalendarClock,
+  ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, Button, Badge, Input, Label } from "@/components/ui/primitives";
@@ -24,11 +28,26 @@ interface UserRecord {
   created_at: string;
 }
 
+interface RestoreResult {
+  valid: boolean;
+  dryRun: boolean;
+  exported_at?: string | null;
+  counts: Record<string, number>;
+  integrityIssues?: string[];
+}
+
 export default function SettingsPage() {
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [userSheetOpen, setUserSheetOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  // Restore & Dry-Run Bottom Sheet
+  const [restoreSheetOpen, setRestoreSheetOpen] = useState(false);
+  const [backupPayload, setBackupPayload] = useState<unknown>(null);
+  const [backupFileName, setBackupFileName] = useState("");
+  const [restoring, setRestoring] = useState(false);
+  const [restoreResult, setRestoreResult] = useState<RestoreResult | null>(null);
 
   const [form, setForm] = useState({
     name: "",
@@ -100,6 +119,60 @@ export default function SettingsPage() {
     toast.success("Mengunduh cadangan database JSON (11 tabel)...");
   }
 
+  function downloadCsv(entity: "products" | "transactions" | "stock_movements") {
+    const link = document.createElement("a");
+    link.href = `/api/backup/csv?entity=${entity}`;
+    link.click();
+    toast.success(`Mengunduh ekspor CSV (${entity})...`);
+  }
+
+  async function handleBackupFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setRestoreResult(null);
+    setBackupFileName(file.name);
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      setBackupPayload(parsed);
+    } catch {
+      setBackupPayload(null);
+      toast.error("File bukan JSON backup yang valid.");
+    }
+  }
+
+  async function runRestore(dryRun: boolean) {
+    if (!backupPayload) {
+      toast.error("Pilih file backup JSON terlebih dahulu.");
+      return;
+    }
+    setRestoring(true);
+    try {
+      const res = await fetch("/api/backup/restore", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dryRun, backup: backupPayload }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        if (json.data) setRestoreResult(json.data);
+        toast.error(json.error ?? "Validasi / pemulihan gagal.");
+        return;
+      }
+      setRestoreResult(json.data);
+      toast.success(
+        dryRun
+          ? "Uji pemulihan (dry-run) berhasil! File backup valid."
+          : "Pemulihan data berhasil dijalankan."
+      );
+      if (!dryRun) {
+        window.dispatchEvent(new Event("warky:stock-updated"));
+      }
+    } finally {
+      setRestoring(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -107,36 +180,96 @@ export default function SettingsPage() {
           Pengaturan, Pengguna &amp; Backup Data
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Kelola akun Pemilik &amp; Kasir (RBAC) serta unduh cadangan database
-          Toko Warky.
+          Kelola akun Pemilik &amp; Kasir (RBAC), ekspor CSV, jadwal cadangan
+          harian otomatis, serta uji pemulihan database Toko Warky.
         </p>
       </div>
 
-      {/* Backup Card */}
-      <Card className="p-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-start gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-teal-50 text-primary">
-            <Database className="h-6 w-6" />
+      {/* Backup, CSV Export & Restore Card */}
+      <Card className="p-6 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-subtle text-primary">
+              <Database className="h-6 w-6" />
+            </div>
+            <div>
+              <h2 className="font-display text-base font-semibold text-heading">
+                Cadangan Database, Ekspor CSV &amp; Pemulihan
+              </h2>
+              <p className="mt-1 text-xs text-muted-foreground max-w-2xl">
+                Unduh snapshot lengkap 11 tabel PostgreSQL (JSON) atau ekspor
+                CSV per entitas. Gunakan fitur{" "}
+                <strong>Uji Pemulihan / Restore</strong> untuk memverifikasi
+                integritas file backup atau memulihkan data secara aman (upsert).
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 className="font-display text-base font-semibold text-slate-900">
-              Cadangan Database (JSON Snapshot)
-            </h2>
-            <p className="mt-1 text-xs text-slate-500 max-w-xl">
-              Unduh seluruh 11 tabel PostgreSQL Supabase (produk, kategori,
-              supplier, transaksi, mutasi stok, pengaturan, dan audit log) dalam
-              satu file JSON. Untuk CLI backup lokal, jalankan{" "}
-              <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-800">
-                npm run db:backup
-              </code>
-              .
-            </p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setBackupPayload(null);
+                setBackupFileName("");
+                setRestoreResult(null);
+                setRestoreSheetOpen(true);
+              }}
+            >
+              <RotateCcw className="h-4 w-4" />
+              Uji Pemulihan / Restore
+            </Button>
+            <Button size="sm" onClick={downloadBackup}>
+              <Download className="h-4 w-4" />
+              Unduh Backup JSON
+            </Button>
           </div>
         </div>
-        <Button onClick={downloadBackup}>
-          <Download className="h-4 w-4" />
-          Unduh Backup JSON
-        </Button>
+
+        {/* CSV Export Strip */}
+        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+          <span className="mr-1 flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <FileSpreadsheet className="h-4 w-4 text-success" />
+            Ekspor CSV Cepat:
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => downloadCsv("products")}
+          >
+            Data Barang (CSV)
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => downloadCsv("transactions")}
+          >
+            Transaksi (CSV)
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => downloadCsv("stock_movements")}
+          >
+            Mutasi Stok (CSV)
+          </Button>
+        </div>
+
+        {/* Automated Daily Backup Status */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/50 px-4 py-3 text-xs text-body">
+          <div className="flex items-center gap-2.5">
+            <CalendarClock className="h-4 w-4 shrink-0 text-primary" />
+            <span>
+              <strong>Cadangan Harian Otomatis:</strong> Terjadwal setiap hari
+              pukul <strong>00:00 WIB</strong> via GitHub Actions (
+              <code className="font-mono text-[11px]">daily-backup.yml</code>)
+              &amp; Vercel Cron (
+              <code className="font-mono text-[11px]">/api/cron/backup</code>),
+              otomatis lolos uji pemulihan dry-run.
+            </span>
+          </div>
+          <Badge variant="success">Aktif (Harian)</Badge>
+        </div>
       </Card>
 
       {/* Users RBAC Management */}
@@ -217,6 +350,98 @@ export default function SettingsPage() {
         </div>
       </Card>
 
+      {/* Restore & Dry-Run Verification Bottom Sheet */}
+      <BottomSheet
+        open={restoreSheetOpen}
+        onClose={() => setRestoreSheetOpen(false)}
+        title="Uji Pemulihan & Restore Database"
+        description="Unggah file JSON hasil cadangan untuk mengecek integritas relasi data (Dry-Run) atau memulihkan data secara aman (upsert tanpa menghapus data existing)."
+      >
+        <div className="space-y-4">
+          <div>
+            <Label htmlFor="backupFile">Pilih File Backup (.json)</Label>
+            <Input
+              id="backupFile"
+              type="file"
+              accept=".json,application/json"
+              onChange={handleBackupFileChange}
+            />
+            {backupFileName && (
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                File terpilih: <span className="font-mono">{backupFileName}</span>
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              disabled={!backupPayload || restoring}
+              onClick={() => runRestore(true)}
+            >
+              <ShieldCheck className="h-4 w-4" />
+              {restoring ? "Memeriksa..." : "Uji Pemulihan (Dry-Run)"}
+            </Button>
+            <Button
+              disabled={!backupPayload || restoring}
+              onClick={() => runRestore(false)}
+            >
+              <RotateCcw className="h-4 w-4" />
+              {restoring ? "Memulihkan..." : "Pulihkan Data (Upsert Aman)"}
+            </Button>
+          </div>
+
+          {restoreResult && (
+            <div
+              className={`rounded-2xl border p-4 space-y-3 text-xs ${
+                restoreResult.valid
+                  ? "border-success/30 bg-success-subtle text-success-foreground"
+                  : "border-danger/30 bg-danger-subtle text-danger-foreground"
+              }`}
+            >
+              <div className="flex items-center justify-between font-semibold">
+                <span>
+                  {restoreResult.valid
+                    ? restoreResult.dryRun
+                      ? "Uji Pemulihan (Dry-Run) Lolos 100%"
+                      : "Pemulihan Data Berhasil"
+                    : "Validasi Integritas Gagal"}
+                </span>
+                {restoreResult.exported_at && (
+                  <span className="font-mono text-[11px]">
+                    Backup: {formatDateTimeJakarta(restoreResult.exported_at)}
+                  </span>
+                )}
+              </div>
+
+              {restoreResult.integrityIssues &&
+                restoreResult.integrityIssues.length > 0 && (
+                  <ul className="list-disc pl-4 space-y-1">
+                    {restoreResult.integrityIssues.map((issue, idx) => (
+                      <li key={idx}>{issue}</li>
+                    ))}
+                  </ul>
+                )}
+
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 pt-1">
+                {Object.entries(restoreResult.counts).map(([table, count]) => (
+                  <div
+                    key={table}
+                    className="flex items-center justify-between rounded-lg bg-white/80 px-2.5 py-1.5 text-body"
+                  >
+                    <span className="font-mono text-[11px]">{table}</span>
+                    <span className="font-mono font-bold tabular-nums">
+                      {count}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </BottomSheet>
+
+      {/* Add User Bottom Sheet */}
       <BottomSheet
         open={userSheetOpen}
         onClose={() => setUserSheetOpen(false)}

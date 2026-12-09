@@ -1,10 +1,23 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { Search, Eye, Ban, RefreshCw, Wallet, QrCode } from "lucide-react";
+import {
+  Search,
+  Eye,
+  Ban,
+  RefreshCw,
+  Wallet,
+  QrCode,
+  Layers,
+  ShoppingCart,
+  PackagePlus,
+  CreditCard,
+  CircleDot,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Card, Button, Badge, Input, Label } from "@/components/ui/primitives";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { FilterDropdown } from "@/components/ui/filter-dropdown";
 import { formatRupiah, formatDateTimeJakarta } from "@/lib/utils";
 import { useSession } from "next-auth/react";
 
@@ -96,6 +109,7 @@ export default function TransactionsPage() {
       }
 
       toast.success("Transaksi dibatalkan (void) & stok otomatis dikembalikan.");
+      window.dispatchEvent(new Event("warky:stock-updated"));
       setSelectedTx(json.data);
       setVoidReason("");
       loadTx();
@@ -136,43 +150,73 @@ export default function TransactionsPage() {
             }}
           />
         </div>
-        <select
+        <FilterDropdown
+          ariaLabel="Filter jenis transaksi"
           value={typeFilter}
-          onChange={(e) => {
+          onChange={(val) => {
             setPage(1);
-            setTypeFilter(e.target.value);
+            setTypeFilter(val);
           }}
-          className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"
-        >
-          <option value="">Semua Jenis</option>
-          <option value="sale">Penjualan (Sale)</option>
-          <option value="purchase">Kulakan (Purchase)</option>
-        </select>
-        <select
+          options={[
+            { value: "", label: "Semua Jenis", icon: Layers },
+            {
+              value: "sale",
+              label: "Penjualan",
+              icon: ShoppingCart,
+              iconClassName: "text-primary",
+            },
+            {
+              value: "purchase",
+              label: "Kulakan",
+              icon: PackagePlus,
+              iconClassName: "text-sky-600",
+            },
+          ]}
+        />
+        <FilterDropdown
+          ariaLabel="Filter status transaksi"
           value={statusFilter}
-          onChange={(e) => {
+          onChange={(val) => {
             setPage(1);
-            setStatusFilter(e.target.value);
+            setStatusFilter(val);
           }}
-          className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"
-        >
-          <option value="">Semua Status</option>
-          <option value="completed">Selesai</option>
-          <option value="void">Dibatalkan (Void)</option>
-        </select>
-        <select
+          options={[
+            { value: "", label: "Semua Status", icon: CircleDot },
+            {
+              value: "completed",
+              label: "Selesai",
+              dotClassName: "bg-emerald-500",
+            },
+            {
+              value: "void",
+              label: "Void",
+              dotClassName: "bg-red-500",
+            },
+          ]}
+        />
+        <FilterDropdown
+          ariaLabel="Filter metode pembayaran"
           value={paymentFilter}
-          onChange={(e) => {
+          onChange={(val) => {
             setPage(1);
-            setPaymentFilter(e.target.value);
+            setPaymentFilter(val);
           }}
-          className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm"
-          aria-label="Filter metode pembayaran"
-        >
-          <option value="">Semua Metode</option>
-          <option value="CASH">Tunai</option>
-          <option value="QRIS">QRIS</option>
-        </select>
+          options={[
+            { value: "", label: "Semua Metode", icon: CreditCard },
+            {
+              value: "CASH",
+              label: "Tunai",
+              icon: Wallet,
+              iconClassName: "text-emerald-600",
+            },
+            {
+              value: "QRIS",
+              label: "QRIS",
+              icon: QrCode,
+              iconClassName: "text-sky-600",
+            },
+          ]}
+        />
       </div>
 
       {/* Table */}
@@ -390,7 +434,7 @@ export default function TransactionsPage() {
               </div>
             </div>
 
-            {selectedTx.type === "sale" && selectedTx.status === "completed" && (
+            {isOwner && selectedTx.type === "sale" && selectedTx.status === "completed" && (
               <div className="rounded-2xl border border-red-200/80 bg-red-50/40 p-4 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-semibold text-red-700">
                   <Ban className="h-4 w-4" />

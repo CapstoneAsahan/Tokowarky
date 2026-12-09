@@ -2,9 +2,20 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Papa from "papaparse";
-import { Download, FileText, Filter } from "lucide-react";
+import {
+  Download,
+  FileText,
+  Filter,
+  Layers,
+  ReceiptText,
+  History,
+  FlaskConical,
+  RotateCcw,
+} from "lucide-react";
 import { toast } from "sonner";
-import { Card, Button, Input, Label, Badge } from "@/components/ui/primitives";
+import { Card, Button, Label, Badge } from "@/components/ui/primitives";
+import { DatePicker } from "@/components/ui/date-picker";
+import { FilterDropdown } from "@/components/ui/filter-dropdown";
 import { formatRupiah, formatNumber } from "@/lib/utils";
 
 interface ReportData {
@@ -40,14 +51,28 @@ export default function ReportsPage() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [prefix, setPrefix] = useState("ALL");
+  const [appliedFilters, setAppliedFilters] = useState({
+    startDate: "",
+    endDate: "",
+    prefix: "ALL",
+  });
   const [view, setView] = useState<"sku" | "date">("sku");
 
-  const loadReport = useCallback(async () => {
+  const hasPendingChanges =
+    startDate !== appliedFilters.startDate ||
+    endDate !== appliedFilters.endDate ||
+    prefix !== appliedFilters.prefix;
+
+  const loadReport = useCallback(async (filters: {
+    startDate: string;
+    endDate: string;
+    prefix: string;
+  }) => {
     try {
       const params = new URLSearchParams();
-      if (startDate) params.set("startDate", startDate);
-      if (endDate) params.set("endDate", endDate);
-      if (prefix !== "ALL") params.set("prefix", prefix);
+      if (filters.startDate) params.set("startDate", filters.startDate);
+      if (filters.endDate) params.set("endDate", filters.endDate);
+      if (filters.prefix !== "ALL") params.set("prefix", filters.prefix);
 
       const res = await fetch(`/api/reports?${params.toString()}`, {
         cache: "no-store",
@@ -59,11 +84,33 @@ export default function ReportsPage() {
     } finally {
       setLoading(false);
     }
-  }, [startDate, endDate, prefix]);
+  }, []);
 
   useEffect(() => {
-    loadReport();
-  }, [loadReport]);
+    void loadReport(appliedFilters);
+  }, [appliedFilters, loadReport]);
+
+  function applyFilters() {
+    setLoading(true);
+    const next = { startDate, endDate, prefix };
+    if (
+      next.startDate === appliedFilters.startDate &&
+      next.endDate === appliedFilters.endDate &&
+      next.prefix === appliedFilters.prefix
+    ) {
+      void loadReport(next);
+    } else {
+      setAppliedFilters(next);
+    }
+  }
+
+  function resetFilters() {
+    setLoading(true);
+    setStartDate("");
+    setEndDate("");
+    setPrefix("ALL");
+    setAppliedFilters({ startDate: "", endDate: "", prefix: "ALL" });
+  }
 
   function exportCsv() {
     if (!data) return;
@@ -111,7 +158,7 @@ export default function ReportsPage() {
     doc.text("Laporan Rekap Penjualan — Toko Warky", 14, 18);
     doc.setFontSize(10);
     doc.text(
-      `Periode: ${startDate || "Semua"} s/d ${endDate || "Sekarang"} | Sumber: ${prefix}`,
+      `Periode: ${appliedFilters.startDate || "Semua"} s/d ${appliedFilters.endDate || "Sekarang"} | Sumber: ${appliedFilters.prefix}`,
       14,
       25
     );
@@ -186,44 +233,85 @@ export default function ReportsPage() {
       </div>
 
       {/* Filters */}
-      <Card className="p-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4 items-end">
+      <Card className="p-4 space-y-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end">
           <div>
-            <Label htmlFor="startDate">Dari Tanggal</Label>
-            <Input
-              id="startDate"
-              type="date"
+            <Label>Dari Tanggal</Label>
+            <DatePicker
+              ariaLabel="Dari Tanggal"
+              placeholder="Pilih tanggal mulai"
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              max={endDate || undefined}
+              onChange={setStartDate}
             />
           </div>
           <div>
-            <Label htmlFor="endDate">Sampai Tanggal</Label>
-            <Input
-              id="endDate"
-              type="date"
+            <Label>Sampai Tanggal</Label>
+            <DatePicker
+              ariaLabel="Sampai Tanggal"
+              placeholder="Pilih tanggal akhir"
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
+              min={startDate || undefined}
+              onChange={setEndDate}
             />
           </div>
           <div>
-            <Label htmlFor="prefix">Filter Kode Transaksi</Label>
-            <select
-              id="prefix"
+            <Label>Filter Kode Transaksi</Label>
+            <FilterDropdown
+              ariaLabel="Filter Kode Transaksi"
               value={prefix}
-              onChange={(e) => setPrefix(e.target.value)}
-              className="flex h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"
-            >
-              <option value="ALL">Semua Penjualan</option>
-              <option value="POS-">POS Baru (POS-)</option>
-              <option value="HIST-">Data Historis Asli (HIST-)</option>
-              <option value="SYN-">Data Sintetis (SYN-)</option>
-            </select>
+              defaultValue="ALL"
+              onChange={setPrefix}
+              className="w-full"
+              options={[
+                { value: "ALL", label: "Semua Penjualan", icon: Layers },
+                {
+                  value: "POS-",
+                  label: "POS Baru (POS-)",
+                  icon: ReceiptText,
+                  iconClassName: "text-primary",
+                },
+                {
+                  value: "HIST-",
+                  label: "Historis Asli (HIST-)",
+                  icon: History,
+                  iconClassName: "text-emerald-600",
+                },
+                {
+                  value: "SYN-",
+                  label: "Sintetis (SYN-)",
+                  icon: FlaskConical,
+                  iconClassName: "text-sky-600",
+                },
+              ]}
+            />
           </div>
-          <Button variant="secondary" onClick={loadReport}>
-            <Filter className="h-4 w-4" />
-            Terapkan Filter
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant={hasPendingChanges ? "primary" : "secondary"}
+              className="flex-1"
+              onClick={applyFilters}
+            >
+              <Filter className="h-4 w-4" />
+              Terapkan Filter
+            </Button>
+            {(startDate ||
+              endDate ||
+              prefix !== "ALL" ||
+              appliedFilters.startDate ||
+              appliedFilters.endDate ||
+              appliedFilters.prefix !== "ALL") && (
+              <Button
+                variant="outline"
+                size="icon"
+                title="Reset semua filter"
+                aria-label="Reset semua filter"
+                onClick={resetFilters}
+              >
+                <RotateCcw className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
         </div>
       </Card>
 

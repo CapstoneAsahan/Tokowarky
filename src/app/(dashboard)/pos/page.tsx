@@ -207,6 +207,7 @@ export default function PosPage() {
       setCart([]);
       idempotencyKey.current = null;
       toast.success(`Transaksi ${json.data.code} berhasil dicatat!`);
+      window.dispatchEvent(new Event("warky:stock-updated"));
       await loadData();
     } catch {
       toast.error("Koneksi gagal saat menyimpan transaksi.");

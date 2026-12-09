@@ -5,6 +5,7 @@ import {
   PackagePlus,
   ClipboardCheck,
   Plus,
+  Minus,
   Trash2,
   RefreshCw,
 } from "lucide-react";
@@ -12,6 +13,7 @@ import { toast } from "sonner";
 import { Card, Button, Badge, Input, Label } from "@/components/ui/primitives";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ProductColorBadge } from "@/components/ui/product-icon";
+import { ProductCombobox } from "@/components/ui/product-combobox";
 import { formatDateTimeJakarta, formatRupiah } from "@/lib/utils";
 import type { ProductDTO, SupplierDTO } from "@/types";
 
@@ -130,6 +132,7 @@ export default function StockPage() {
         return;
       }
       toast.success("Barang masuk (kulakan) berhasil dicatat!");
+      window.dispatchEvent(new Event("warky:stock-updated"));
       setStockInOpen(false);
       loadData();
     } finally {
@@ -156,6 +159,7 @@ export default function StockPage() {
         return;
       }
       toast.success("Opname stok tersimpan & tercatat di Audit Trail.");
+      window.dispatchEvent(new Event("warky:stock-updated"));
       setOpnameOpen(false);
       loadData();
     } finally {
@@ -324,6 +328,7 @@ export default function StockPage() {
         onClose={() => setStockInOpen(false)}
         title="Catat Barang Masuk (Kulakan)"
         description="Stok produk otomatis bertambah dan transaksi kulakan tercatat secara atomik."
+        hideCloseButton
       >
         <form onSubmit={submitStockIn} className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -382,70 +387,98 @@ export default function StockPage() {
             {stockInItems.map((row, idx) => (
               <div
                 key={idx}
-                className="grid grid-cols-12 gap-2 items-end rounded-xl border border-slate-200 bg-slate-50/70 p-3"
+                className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3"
               >
-                <div className="col-span-6">
-                  <Label>Produk</Label>
-                  <select
-                    value={row.product_id}
-                    onChange={(e) => {
-                      const prod = products.find((p) => p.id === e.target.value);
-                      const next = [...stockInItems];
-                      next[idx] = {
-                        ...row,
-                        product_id: e.target.value,
-                        cost_price: String(prod?.cost_price ?? 0),
-                      };
-                      setStockInItems(next);
-                    }}
-                    className="flex h-9 w-full rounded-lg border border-slate-200 bg-white px-2 text-xs"
-                  >
-                    {products.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} (Stok: {p.current_stock})
-                      </option>
-                    ))}
-                  </select>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex-1 min-w-0">
+                    <Label>Produk</Label>
+                    <ProductCombobox
+                      products={products}
+                      value={row.product_id}
+                      compact
+                      onChange={(productId) => {
+                        const prod = products.find((p) => p.id === productId);
+                        const next = [...stockInItems];
+                        next[idx] = {
+                          ...row,
+                          product_id: productId,
+                          cost_price: String(prod?.cost_price ?? 0),
+                        };
+                        setStockInItems(next);
+                      }}
+                    />
+                  </div>
+                  <div className="pt-5">
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      onClick={() =>
+                        setStockInItems(stockInItems.filter((_, i) => i !== idx))
+                      }
+                      aria-label="Hapus baris"
+                    >
+                      <Trash2 className="h-4 w-4 text-red-500" />
+                    </Button>
+                  </div>
                 </div>
-                <div className="col-span-2">
-                  <Label>Qty</Label>
-                  <Input
-                    type="number"
-                    min={1}
-                    className="h-9 text-xs"
-                    value={row.qty}
-                    onChange={(e) => {
-                      const next = [...stockInItems];
-                      next[idx] = { ...row, qty: e.target.value };
-                      setStockInItems(next);
-                    }}
-                  />
-                </div>
-                <div className="col-span-3">
-                  <Label>Harga Beli</Label>
-                  <Input
-                    type="number"
-                    min={0}
-                    className="h-9 text-xs"
-                    value={row.cost_price}
-                    onChange={(e) => {
-                      const next = [...stockInItems];
-                      next[idx] = { ...row, cost_price: e.target.value };
-                      setStockInItems(next);
-                    }}
-                  />
-                </div>
-                <div className="col-span-1 flex justify-end">
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    onClick={() =>
-                      setStockInItems(stockInItems.filter((_, i) => i !== idx))
-                    }
-                  >
-                    <Trash2 className="h-3.5 w-3.5 text-red-500" />
-                  </Button>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label>Qty Masuk</Label>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = [...stockInItems];
+                          const current = Math.max(1, Number(row.qty || 1) - 1);
+                          next[idx] = { ...row, qty: String(current) };
+                          setStockInItems(next);
+                        }}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-input bg-card text-heading transition-colors hover:bg-hover-surface"
+                        aria-label="Kurangi jumlah masuk"
+                      >
+                        <Minus className="h-4 w-4" />
+                      </button>
+                      <Input
+                        type="number"
+                        min={1}
+                        className="h-10 text-center font-mono font-semibold [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                        value={row.qty}
+                        onChange={(e) => {
+                          const next = [...stockInItems];
+                          next[idx] = { ...row, qty: e.target.value };
+                          setStockInItems(next);
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = [...stockInItems];
+                          const current = Math.max(1, Number(row.qty || 0) + 1);
+                          next[idx] = { ...row, qty: String(current) };
+                          setStockInItems(next);
+                        }}
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-input bg-card text-heading transition-colors hover:bg-hover-surface"
+                        aria-label="Tambah jumlah masuk"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <Label>Harga Beli (Rp)</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      className="h-10 font-mono text-sm [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                      value={row.cost_price}
+                      onChange={(e) => {
+                        const next = [...stockInItems];
+                        next[idx] = { ...row, cost_price: e.target.value };
+                        setStockInItems(next);
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
             ))}
@@ -485,58 +518,105 @@ export default function StockPage() {
         onClose={() => setOpnameOpen(false)}
         title="Opname Stok Fisik"
         description="Sesuaikan stok sistem dengan hasil hitung fisik di toko. Alasan perubahan wajib diisi."
+        hideCloseButton
       >
         <form onSubmit={submitOpname} className="space-y-4">
           <div>
-            <Label htmlFor="opnameProduct">Pilih Barang</Label>
-            <select
-              id="opnameProduct"
+            <Label>Pilih Barang</Label>
+            <ProductCombobox
+              products={products}
               value={opnameProductId}
-              onChange={(e) => {
-                setOpnameProductId(e.target.value);
-                const p = products.find((x) => x.id === e.target.value);
+              onChange={(productId) => {
+                setOpnameProductId(productId);
+                const p = products.find((x) => x.id === productId);
                 if (p) setPhysicalStock(String(p.current_stock));
               }}
-              className="flex h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm"
-            >
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.sku}) — Stok sistem: {p.current_stock} {p.unit}
-                </option>
-              ))}
-            </select>
+            />
           </div>
 
-          <div className="grid grid-cols-3 gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-center">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 items-center rounded-2xl border border-border bg-secondary/50 p-4 text-center">
             <div>
-              <p className="text-[11px] text-slate-500">Stok Sistem</p>
-              <p className="mt-1 font-mono text-lg font-bold text-slate-900 tabular-nums">
+              <p className="text-[11px] font-medium text-muted-foreground">
+                Stok Sistem
+              </p>
+              <p className="mt-1 font-mono text-xl font-bold text-heading tabular-nums">
                 {selectedOpnameProduct?.current_stock ?? 0}
               </p>
+              {selectedOpnameProduct && (
+                <p className="text-[11px] text-muted-foreground">
+                  {selectedOpnameProduct.unit}
+                </p>
+              )}
             </div>
             <div>
-              <p className="text-[11px] text-slate-500">Stok Fisik</p>
-              <Input
-                type="number"
-                min={0}
-                required
-                className="mt-1 text-center font-mono font-bold"
-                value={physicalStock}
-                onChange={(e) => setPhysicalStock(e.target.value)}
-              />
+              <p className="text-[11px] font-medium text-muted-foreground">
+                Stok Fisik
+              </p>
+              <div className="mt-1.5 flex items-center justify-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPhysicalStock((prev) =>
+                      String(Math.max(0, Number(prev || 0) - 1))
+                    )
+                  }
+                  disabled={Number(physicalStock || 0) <= 0}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-input bg-card text-heading transition-colors hover:bg-hover-surface disabled:opacity-40"
+                  aria-label="Kurangi stok fisik"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <Input
+                  type="number"
+                  min={0}
+                  required
+                  className="h-10 w-20 text-center font-mono text-base font-bold tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  value={physicalStock}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    if (raw === "") {
+                      setPhysicalStock("");
+                      return;
+                    }
+                    const num = Math.max(0, Math.floor(Number(raw)));
+                    setPhysicalStock(Number.isNaN(num) ? "0" : String(num));
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPhysicalStock((prev) =>
+                      String(Math.max(0, Number(prev || 0) + 1))
+                    )
+                  }
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-input bg-card text-heading transition-colors hover:bg-hover-surface"
+                  aria-label="Tambah stok fisik"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
             </div>
             <div>
-              <p className="text-[11px] text-slate-500">Selisih (Delta)</p>
+              <p className="text-[11px] font-medium text-muted-foreground">
+                Selisih (Delta)
+              </p>
               <p
-                className={`mt-1 font-mono text-lg font-bold tabular-nums ${
+                className={`mt-1 font-mono text-xl font-bold tabular-nums ${
                   opnameDelta > 0
                     ? "text-emerald-600"
                     : opnameDelta < 0
                     ? "text-red-600"
-                    : "text-slate-500"
+                    : "text-muted-foreground"
                 }`}
               >
                 {opnameDelta > 0 ? `+${opnameDelta}` : opnameDelta}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {opnameDelta === 0
+                  ? "Sesuai"
+                  : opnameDelta > 0
+                  ? "Bertambah"
+                  : "Berkurang"}
               </p>
             </div>
           </div>
