@@ -196,17 +196,17 @@ export default function SuppliersPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 md:gap-4">
         <div>
-          <h1 className="font-display text-[28px] leading-9 font-semibold text-heading">
+          <h1 className="font-display text-[22px] leading-7 md:text-[28px] md:leading-9 font-semibold text-heading">
             Master Supplier, Lead Time &amp; Jadwal Agen
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-xs md:text-sm text-slate-500">
             Kelola agen pemasok Gas LPG, Air Galon, dan minuman beserta waktu
             tunggu (lead time) serta hari pengiriman.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex w-full md:w-auto items-center justify-between md:justify-end gap-3">
           <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
             <input
               type="checkbox"

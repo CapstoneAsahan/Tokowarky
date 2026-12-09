@@ -67,7 +67,7 @@ export function AppShell({
   }, []);
 
   return (
-    <div className="min-h-screen bg-background pb-16">
+    <div className="min-h-screen bg-background pb-24 md:pb-16">
       <FloatingPillNavbar
         user={user}
         lowStockCount={lowStock.length}
@@ -77,9 +77,17 @@ export function AppShell({
         }}
       />
 
-      <MinimalistFloatingSidebar role={user.role} />
+      <MinimalistFloatingSidebar
+        role={user.role}
+        user={user}
+        lowStockCount={lowStock.length}
+        onOpenLowStock={() => {
+          loadLowStock();
+          setLowStockOpen(true);
+        }}
+      />
 
-      <main className="mx-auto mt-6 w-full max-w-6xl px-4 sm:px-6 md:pl-24">
+      <main className="mx-auto mt-4 md:mt-6 w-full max-w-6xl px-3.5 sm:px-6 md:pl-24">
         {children}
       </main>
 

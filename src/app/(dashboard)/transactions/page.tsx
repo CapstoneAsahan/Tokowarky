@@ -120,12 +120,12 @@ export default function TransactionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 md:gap-4">
         <div>
-          <h1 className="font-display text-[28px] leading-9 font-semibold text-heading">
+          <h1 className="font-display text-[22px] leading-7 md:text-[28px] md:leading-9 font-semibold text-heading">
             Riwayat Transaksi
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-xs md:text-sm text-slate-500">
             Catatan transaksi bersifat append-only. Pembatalan dilakukan melalui
             mekanisme Void/Reversal.
           </p>
@@ -137,8 +137,8 @@ export default function TransactionsPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px] max-w-md">
+      <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:items-center md:gap-3">
+        <div className="relative col-span-2 md:flex-1 md:min-w-[220px] md:max-w-md">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <Input
             placeholder="Cari kode transaksi, SKU, atau nama barang..."
@@ -221,7 +221,75 @@ export default function TransactionsPage() {
 
       {/* Table */}
       <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Transaction Cards */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {loading ? (
+            <div className="px-4 py-8 text-center text-sm text-slate-400">
+              Memuat transaksi...
+            </div>
+          ) : transactions.length === 0 ? (
+            <div className="px-4 py-8 text-center text-sm text-slate-400">
+              Tidak ada transaksi yang cocok.
+            </div>
+          ) : (
+            transactions.map((tx) => (
+              <button
+                key={tx.id}
+                type="button"
+                onClick={() => {
+                  setSelectedTx(tx);
+                  setVoidReason("");
+                }}
+                className="w-full p-3.5 text-left transition-colors active:bg-slate-50 space-y-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-mono text-xs font-semibold text-slate-900">
+                      {tx.code}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-slate-400">
+                      {formatDateTimeJakarta(tx.created_at)}
+                    </p>
+                  </div>
+                  <span className="font-mono text-sm font-bold text-slate-900 tabular-nums shrink-0">
+                    {formatRupiah(tx.total)}
+                  </span>
+                </div>
+
+                {tx.transaction_items.length > 0 && (
+                  <p className="truncate text-xs text-slate-600">
+                    {tx.transaction_items
+                      .map((i) => `${i.products.name} (${Number(i.qty)})`)
+                      .join(", ")}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge variant={tx.type === "purchase" ? "info" : "default"}>
+                    {tx.type === "purchase" ? "Kulakan" : "Penjualan"}
+                  </Badge>
+                  {tx.payment_method === "CASH" ? (
+                    <Badge variant="success">
+                      <Wallet className="h-3 w-3" />
+                      Tunai
+                    </Badge>
+                  ) : tx.payment_method === "QRIS" ? (
+                    <Badge variant="info">
+                      <QrCode className="h-3 w-3" />
+                      QRIS
+                    </Badge>
+                  ) : null}
+                  <Badge variant={tx.status === "void" ? "danger" : "success"}>
+                    {tx.status === "void" ? "Void" : "Selesai"}
+                  </Badge>
+                </div>
+              </button>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/70 text-xs text-slate-500">
@@ -310,7 +378,7 @@ export default function TransactionsPage() {
           </table>
         </div>
       </Card>
-      <div className="flex items-center justify-end gap-3 text-sm text-slate-600">
+      <div className="flex items-center justify-between md:justify-end gap-3 text-xs md:text-sm text-slate-600">
         <span>Halaman {page} dari {totalPages}</span>
         <Button
           variant="outline"

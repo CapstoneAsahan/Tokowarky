@@ -379,12 +379,12 @@ export default function ProductsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 md:gap-4">
         <div>
-          <h1 className="font-display text-[28px] leading-9 font-semibold text-heading">
+          <h1 className="font-display text-[22px] leading-7 md:text-[28px] md:leading-9 font-semibold text-heading">
             Master Data Barang &amp; Kategori
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-xs md:text-sm text-slate-500">
             Kelola katalog SKU, warna pembeda produk mirip, dan batas stok minimum.
           </p>
         </div>
@@ -454,7 +454,7 @@ export default function ProductsPage() {
         </div>
 
         {tab === "products" && (
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex w-full md:w-auto flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
               <input
                 type="checkbox"
@@ -464,7 +464,7 @@ export default function ProductsPage() {
               />
               Tampilkan arsip
             </label>
-            <div className="relative w-64">
+            <div className="relative flex-1 min-w-[200px] md:flex-none md:w-64">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <Input
                 placeholder="Cari SKU / nama..."
@@ -480,7 +480,122 @@ export default function ProductsPage() {
       {/* Content */}
       {tab === "products" ? (
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
+          {/* Mobile Product Card List */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {loading ? (
+              <div className="px-4 py-8 text-center text-sm text-slate-400">
+                Memuat daftar barang...
+              </div>
+            ) : filteredProducts.length === 0 ? (
+              <div className="px-4 py-8 text-center text-sm text-slate-400">
+                Tidak ada barang ditemukan.
+              </div>
+            ) : (
+              filteredProducts.map((p) => {
+                const isLow = !p.is_archived && p.current_stock <= p.min_stock;
+                return (
+                  <div
+                    key={p.id}
+                    className={`p-3.5 space-y-2.5 ${
+                      p.is_archived ? "bg-slate-50/80 opacity-65" : ""
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <ProductColorBadge
+                          icon={p.icon}
+                          color={p.color}
+                          imageUrl={p.image_url}
+                          alt={p.name}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-900">
+                            {p.name}
+                          </p>
+                          <p className="font-mono text-[11px] text-slate-500">
+                            {p.sku} · {p.categories?.name ?? "-"}
+                          </p>
+                        </div>
+                      </div>
+                      {isOwner && (
+                        <div className="flex items-center gap-0.5 shrink-0">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => openEditProduct(p)}
+                            title="Edit barang"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          {p.is_archived ? (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleRestore(p)}
+                              title="Aktifkan kembali"
+                            >
+                              <RotateCcw className="h-3.5 w-3.5 text-emerald-600" />
+                            </Button>
+                          ) : (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleArchiveOrDelete(p)}
+                              title="Arsipkan / Hapus aman"
+                            >
+                              <Archive className="h-3.5 w-3.5 text-amber-600" />
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 pt-0.5 text-xs">
+                      <div className="flex items-center gap-3">
+                        <div>
+                          <span className="text-[10px] text-slate-400 block">
+                            Harga Jual
+                          </span>
+                          <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                            {formatRupiah(p.sell_price)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] text-slate-400 block">
+                            Modal
+                          </span>
+                          <span className="font-mono text-slate-500 tabular-nums">
+                            {formatRupiah(p.cost_price)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {p.is_archived && (
+                          <Badge variant="outline">Arsip</Badge>
+                        )}
+                        <Badge
+                          variant={
+                            p.current_stock === 0
+                              ? "danger"
+                              : isLow
+                              ? "warning"
+                              : "success"
+                          }
+                          className="tabular-nums"
+                        >
+                          Stok {p.current_stock} / min {p.min_stock}
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Desktop Product Table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/70 text-xs text-slate-500">

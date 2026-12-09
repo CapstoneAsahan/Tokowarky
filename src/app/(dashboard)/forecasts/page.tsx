@@ -1,8 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
-import { BarChart3, CircleDot, Play, RefreshCw, Search } from "lucide-react";
+import {
+  BarChart3,
+  CheckCircle2,
+  CircleDot,
+  Loader2,
+  Play,
+  RefreshCw,
+  Search,
+} from "lucide-react";
+import { toast } from "sonner";
 import { Button, Card, Input, Badge } from "@/components/ui/primitives";
 import { FilterDropdown } from "@/components/ui/filter-dropdown";
 
@@ -36,10 +45,20 @@ interface ForecastProduct {
   unit: string;
 }
 
-interface ForecastRunResponse {
-  data?: { workflowUrl: string };
-  error?: string;
+interface ForecastStatusResponse {
+  data?: {
+    configured: boolean;
+    run: {
+      id: number;
+      status: string;
+      conclusion: string | null;
+      createdAt: string;
+      updatedAt: string;
+    } | null;
+  };
 }
+
+type RunPhase = "idle" | "queued" | "in_progress" | "success" | "failed";
 
 const statusLabels: Record<string, string> = {
   KRITIS: "Kritis",
@@ -77,8 +96,9 @@ export default function ForecastsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [dispatching, setDispatching] = useState(false);
-  const [runNotice, setRunNotice] = useState<string | null>(null);
+  const [runPhase, setRunPhase] = useState<RunPhase>("idle");
   const [runError, setRunError] = useState<string | null>(null);
+  const requestedAtRef = useRef<number>(0);
 
   const fetchForecasts = useCallback(async () => {
     const response = await fetch("/api/forecasts", { cache: "no-store" });
@@ -110,7 +130,6 @@ export default function ForecastsPage() {
 
   const requestForecastRun = useCallback(async () => {
     setDispatching(true);
-    setRunNotice(null);
     setRunError(null);
     try {
       const response = await fetch("/api/forecasts/run", {
@@ -118,24 +137,104 @@ export default function ForecastsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
       });
-      const result = (await response.json()) as ForecastRunResponse;
+      const result = (await response.json()) as { error?: string };
       if (!response.ok) {
         throw new Error(result.error ?? "Gagal memulai prediksi stok.");
       }
-      if (!result.data?.workflowUrl) {
-        throw new Error("GitHub tidak mengembalikan tautan proses prediksi.");
-      }
-      setRunNotice(result.data.workflowUrl);
-    } catch (runError) {
+      requestedAtRef.current = Date.now();
+      setRunPhase("queued");
+      toast.success("Prediksi AI dimulai. Hasil akan muncul otomatis.");
+    } catch (err) {
       setRunError(
-        runError instanceof Error
-          ? runError.message
+        err instanceof Error
+          ? err.message
           : "Terjadi kesalahan saat memulai prediksi."
       );
     } finally {
       setDispatching(false);
     }
   }, []);
+
+  // Check once on mount if a forecast job is already running
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/forecasts/status", { cache: "no-store" })
+      .then(async (res) => (res.ok ? ((await res.json()) as ForecastStatusResponse) : null))
+      .then((json) => {
+        if (!active) return;
+        const run = json?.data?.run;
+        if (run && (run.status === "queued" || run.status === "in_progress")) {
+          setRunPhase(run.status === "in_progress" ? "in_progress" : "queued");
+        }
+      })
+      .catch(() => {
+        // silent background check
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Lightweight polling (8s, active tab only) ONLY while a forecast job is running
+  useEffect(() => {
+    if (runPhase !== "queued" && runPhase !== "in_progress") return;
+    let active = true;
+
+    const pollStatus = async () => {
+      if (!active || document.visibilityState !== "visible") return;
+      try {
+        const res = await fetch("/api/forecasts/status", { cache: "no-store" });
+        if (!res.ok) return;
+        const json = (await res.json()) as ForecastStatusResponse;
+        const run = json.data?.run;
+        if (!active || !run) return;
+
+        // If user just clicked Run, ignore an older completed run while GitHub registers the new job
+        const runCreatedMs = new Date(run.createdAt).getTime();
+        if (
+          requestedAtRef.current > 0 &&
+          run.status === "completed" &&
+          runCreatedMs < requestedAtRef.current - 15_000
+        ) {
+          return;
+        }
+
+        if (run.status === "queued") {
+          setRunPhase("queued");
+        } else if (run.status === "in_progress") {
+          setRunPhase("in_progress");
+        } else if (run.status === "completed") {
+          requestedAtRef.current = 0;
+          if (run.conclusion === "success") {
+            setRunPhase("success");
+            toast.success("Prediksi stok selesai! Daftar diperbarui otomatis.");
+            void loadForecasts();
+          } else {
+            setRunPhase("failed");
+            setRunError(
+              "Proses prediksi AI berhenti sebelum selesai. Silakan coba jalankan ulang."
+            );
+          }
+        }
+      } catch {
+        // retry on next tick
+      }
+    };
+
+    const intervalId = window.setInterval(() => {
+      void pollStatus();
+    }, 8_000);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void pollStatus();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [runPhase, loadForecasts]);
 
   useEffect(() => {
     let active = true;
@@ -210,23 +309,39 @@ export default function ForecastsPage() {
             </p>
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full md:w-auto flex-wrap gap-2">
           {isOwner && (
             <Button
               onClick={requestForecastRun}
-              disabled={dispatching}
-              className="min-h-11"
+              disabled={
+                dispatching ||
+                runPhase === "queued" ||
+                runPhase === "in_progress"
+              }
+              className="min-h-11 flex-1 md:flex-none"
               aria-label="Jalankan prediksi stok untuk semua produk"
             >
-              <Play className="h-4 w-4" aria-hidden="true" />
-              {dispatching ? "Mengirim..." : "Jalankan Prediksi"}
+              {dispatching ||
+              runPhase === "queued" ||
+              runPhase === "in_progress" ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Play className="h-4 w-4" aria-hidden="true" />
+              )}
+              {dispatching
+                ? "Mengirim..."
+                : runPhase === "queued"
+                  ? "Menunggu Antrian..."
+                  : runPhase === "in_progress"
+                    ? "Menghitung AI..."
+                    : "Jalankan Prediksi"}
             </Button>
           )}
           <Button
             variant="outline"
             onClick={loadForecasts}
             disabled={loading}
-            className="min-h-11"
+            className="min-h-11 flex-1 md:flex-none"
             aria-label="Segarkan hasil prediksi"
           >
             <RefreshCw
@@ -238,23 +353,44 @@ export default function ForecastsPage() {
         </div>
       </div>
 
-      {runNotice && (
+      {(runPhase === "queued" || runPhase === "in_progress") && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary-subtle p-4 text-sm text-heading"
         >
-          <p>
-            Prediksi dikirim. Segarkan daftar setelah proses selesai untuk
-            melihat hasil terbaru.
-          </p>
-          <a
-            href={runNotice}
-            target="_blank"
-            rel="noreferrer"
-            className="font-semibold underline underline-offset-2"
-          >
-            Lihat proses di GitHub Actions
-          </a>
+          <div className="flex items-center gap-3">
+            <Loader2
+              className="h-4 w-4 shrink-0 animate-spin text-primary"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="font-semibold text-primary">
+                {runPhase === "queued"
+                  ? "Menunggu antrian proses prediksi AI..."
+                  : "Sedang menghitung prediksi kebutuhan stok..."}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Hasil akan otomatis muncul di tabel ini begitu proses selesai
+                (sekitar 1–3 menit). Kamu tidak perlu pindah halaman.
+              </p>
+            </div>
+          </div>
+          <Badge variant="info">
+            {runPhase === "queued" ? "Antrian" : "Memproses"}
+          </Badge>
+        </div>
+      )}
+
+      {runPhase === "success" && (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-xl border border-success/30 bg-success-subtle p-4 text-sm font-medium text-success-foreground"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>
+            Prediksi stok AI selesai dijalankan dan hasil terbaru sudah
+            ditampilkan di bawah.
+          </span>
         </div>
       )}
       {runError && (

@@ -8,7 +8,7 @@ import {
   ShoppingCart,
   Package,
   ReceiptText,
-  BarChart3,
+  TrendingUp,
   AlertTriangle,
   LogOut,
   Store,
@@ -34,11 +34,11 @@ export function FloatingPillNavbar({
     { href: "/pos", label: "Kasir POS", icon: ShoppingCart },
     { href: "/products", label: "Produk", icon: Package },
     { href: "/transactions", label: "Riwayat", icon: ReceiptText },
-    { href: "/forecasts", label: "Prediksi Stok", icon: BarChart3 },
+    { href: "/forecasts", label: "Prediksi Stok", icon: TrendingUp },
   ];
 
   return (
-    <header className="sticky top-3 z-40 mx-auto w-full max-w-6xl px-4">
+    <header className="hidden md:block sticky top-3 z-40 mx-auto w-full max-w-6xl px-4">
       <nav
         aria-label="Navigasi utama"
         className="flex items-center justify-between gap-2 rounded-full border border-slate-200/90 bg-white/95 px-3 py-2 shadow-md shadow-slate-900/[0.04]"

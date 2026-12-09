@@ -48,6 +48,7 @@ export default function PosPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
 
   // Checkout Bottom Sheet states
+  const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [source, setSource] = useState<"walk-in" | "WhatsApp">("walk-in");
   const [paymentMethod, setPaymentMethod] = useState<"CASH" | "QRIS">("CASH");
@@ -222,15 +223,15 @@ export default function PosPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-[28px] leading-9 font-semibold text-heading">
+          <h1 className="font-display text-[22px] leading-7 md:text-[28px] md:leading-9 font-semibold text-heading">
             Kasir POS Toko Warky
           </h1>
-          <p className="mt-0.5 text-sm text-slate-500">
+          <p className="mt-0.5 text-xs md:text-sm text-slate-500">
             Pilih barang untuk transaksi Walk-in &amp; WhatsApp (pembayaran
             Tunai atau QRIS).
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="hidden md:flex items-center gap-2">
           <Badge variant="outline">Pemotongan Stok Atomik</Badge>
         </div>
       </div>
@@ -304,7 +305,7 @@ export default function PosPage() {
               Tidak ada barang yang cocok dengan pencarian &ldquo;{query}&rdquo;.
             </Card>
           ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-3">
               {filteredProducts.map((product) => {
                 const inCart = cart.find((c) => c.product.id === product.id);
                 const outOfStock = product.current_stock <= 0;
@@ -316,7 +317,7 @@ export default function PosPage() {
                     type="button"
                     onClick={() => addToCart(product)}
                     disabled={outOfStock}
-                    className={`group relative flex flex-col justify-between rounded-2xl border p-4 text-left transition-colors ${
+                    className={`group relative flex flex-col justify-between rounded-2xl border p-3 md:p-4 text-left transition-colors ${
                       outOfStock
                         ? "border-slate-200 bg-slate-50 opacity-55 cursor-not-allowed"
                         : inCart
@@ -326,11 +327,11 @@ export default function PosPage() {
                   >
                     {/* Top color bar for instant Gas vs Galon distinction */}
                     <div
-                      className="absolute inset-x-4 top-0 h-1 rounded-b-full"
+                      className="absolute inset-x-3 md:inset-x-4 top-0 h-1 rounded-b-full"
                       style={{ backgroundColor: product.color }}
                     />
 
-                    <div className="flex items-start justify-between gap-2 pt-1">
+                    <div className="flex items-start justify-between gap-1.5 md:gap-2 pt-1">
                       <ProductColorBadge
                         icon={product.icon}
                         color={product.color}
@@ -346,23 +347,23 @@ export default function PosPage() {
                             ? "warning"
                             : "default"
                         }
-                        className="tabular-nums"
+                        className="tabular-nums text-[10px] md:text-xs"
                       >
                         Stok {product.current_stock}
                       </Badge>
                     </div>
 
-                    <div className="mt-3">
-                      <p className="font-semibold text-sm text-slate-900 line-clamp-2">
+                    <div className="mt-2.5 md:mt-3">
+                      <p className="font-semibold text-xs md:text-sm text-slate-900 line-clamp-2">
                         {product.name}
                       </p>
-                      <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                      <p className="mt-0.5 font-mono text-[10px] md:text-[11px] text-slate-400 truncate">
                         {product.sku}
                       </p>
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between">
-                      <span className="font-display text-base font-bold text-slate-900 tabular-nums">
+                    <div className="mt-2.5 md:mt-3 flex items-center justify-between gap-1">
+                      <span className="font-display text-sm md:text-base font-bold text-slate-900 tabular-nums">
                         {formatRupiah(product.sell_price)}
                       </span>
                       {inCart ? (
@@ -370,7 +371,7 @@ export default function PosPage() {
                           {inCart.qty}x
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[10px] md:text-[11px] text-slate-400">
                           /{product.unit}
                         </span>
                       )}
@@ -382,8 +383,8 @@ export default function PosPage() {
           )}
         </div>
 
-        {/* Right: Active Cart */}
-        <Card className="lg:col-span-4 lg:sticky lg:top-24 p-5 space-y-4">
+        {/* Right: Active Cart (Desktop & Tablet) */}
+        <Card className="hidden md:block lg:col-span-4 lg:sticky lg:top-24 p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div className="flex items-center gap-2">
               <ShoppingCart className="h-4 w-4 text-primary" />
@@ -484,6 +485,128 @@ export default function PosPage() {
         </Card>
       </div>
 
+      {/* Mobile Floating Sticky Cart Bar (sits cleanly beside the bottom-left Sidebar FAB) */}
+      {cart.length > 0 && !mobileCartOpen && !checkoutOpen && (
+        <div className="md:hidden fixed bottom-5 left-[76px] right-4 z-40">
+          <button
+            type="button"
+            onClick={() => setMobileCartOpen(true)}
+            className="flex h-12 w-full items-center justify-between rounded-2xl bg-primary px-4 text-white shadow-lg shadow-primary/30 transition-transform active:scale-[0.98]"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-white/20 px-1.5 text-xs font-bold tabular-nums">
+                {totalItems}
+              </span>
+              <span className="truncate text-xs font-medium text-white/90">
+                Keranjang
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="font-display text-sm font-bold tabular-nums">
+                {formatRupiah(cartTotal)}
+              </span>
+              <ShoppingCart className="h-4 w-4" />
+            </div>
+          </button>
+        </div>
+      )}
+
+      {/* Mobile Cart Bottom Sheet */}
+      <BottomSheet
+        open={mobileCartOpen}
+        onClose={() => setMobileCartOpen(false)}
+        title={`Keranjang Belanja (${totalItems} item)`}
+        description="Sesuaikan jumlah barang lalu lanjut ke pembayaran."
+        footer={
+          cart.length > 0 ? (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-500">
+                  Total Tagihan
+                </span>
+                <span className="font-display text-lg font-bold text-primary tabular-nums">
+                  {formatRupiah(cartTotal)}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setCart([]);
+                    setMobileCartOpen(false);
+                  }}
+                  className="text-red-600 border-red-200 hover:bg-red-50"
+                >
+                  Kosongkan
+                </Button>
+                <Button
+                  className="flex-1"
+                  onClick={() => {
+                    setMobileCartOpen(false);
+                    openCheckout();
+                  }}
+                >
+                  Konfirmasi Pembayaran
+                </Button>
+              </div>
+            </div>
+          ) : undefined
+        }
+      >
+        {cart.length === 0 ? (
+          <div className="py-8 text-center text-sm text-slate-500">
+            Keranjang masih kosong.
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {cart.map(({ product, qty }) => (
+              <div
+                key={product.id}
+                className="flex items-center justify-between gap-2.5 rounded-xl border border-slate-100 bg-slate-50/70 p-3"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-slate-900">
+                    {product.name}
+                  </p>
+                  <p className="font-mono text-xs text-slate-500 tabular-nums">
+                    {formatRupiah(product.sell_price)} × {qty} ={" "}
+                    <span className="font-semibold text-slate-800">
+                      {formatRupiah(product.sell_price * qty)}
+                    </span>
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => updateQty(product.id, -1)}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 active:bg-slate-100"
+                    aria-label="Kurangi"
+                  >
+                    {qty === 1 ? (
+                      <Trash2 className="h-4 w-4 text-red-500" />
+                    ) : (
+                      <Minus className="h-4 w-4" />
+                    )}
+                  </button>
+                  <span className="w-7 text-center font-mono text-sm font-bold tabular-nums">
+                    {qty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => updateQty(product.id, 1)}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 active:bg-slate-100"
+                    aria-label="Tambah"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </BottomSheet>
+
       {/* POS Checkout & Receipt Bottom Sheet */}
       <BottomSheet
         open={checkoutOpen}
@@ -502,7 +625,7 @@ export default function PosPage() {
               </Button>
             </div>
           ) : (
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] text-slate-500">Total Pembayaran</p>
                 <p className="font-display text-lg font-bold text-primary tabular-nums">

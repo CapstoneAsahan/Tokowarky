@@ -11,7 +11,6 @@ import {
   XCircle,
   FileSpreadsheet,
   RotateCcw,
-  CalendarClock,
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -176,17 +175,17 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-[28px] leading-9 font-semibold text-heading">
+        <h1 className="font-display text-[22px] leading-7 md:text-[28px] md:leading-9 font-semibold text-heading">
           Pengaturan, Pengguna &amp; Backup Data
         </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Kelola akun Pemilik &amp; Kasir (RBAC), ekspor CSV, jadwal cadangan
-          harian otomatis, serta uji pemulihan database Toko Warky.
+        <p className="mt-1 text-xs md:text-sm text-slate-500">
+          Kelola akun Pemilik &amp; Kasir (RBAC), ekspor CSV, serta cadangan
+          &amp; uji pemulihan database Toko Warky.
         </p>
       </div>
 
       {/* Backup, CSV Export & Restore Card */}
-      <Card className="p-6 space-y-5">
+      <Card className="p-4 md:p-6 space-y-4 md:space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-4">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary-subtle text-primary">
@@ -254,27 +253,11 @@ export default function SettingsPage() {
             Mutasi Stok (CSV)
           </Button>
         </div>
-
-        {/* Automated Daily Backup Status */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/50 px-4 py-3 text-xs text-body">
-          <div className="flex items-center gap-2.5">
-            <CalendarClock className="h-4 w-4 shrink-0 text-primary" />
-            <span>
-              <strong>Cadangan Harian Otomatis:</strong> Terjadwal setiap hari
-              pukul <strong>00:00 WIB</strong> via GitHub Actions (
-              <code className="font-mono text-[11px]">daily-backup.yml</code>)
-              &amp; Vercel Cron (
-              <code className="font-mono text-[11px]">/api/cron/backup</code>),
-              otomatis lolos uji pemulihan dry-run.
-            </span>
-          </div>
-          <Badge variant="success">Aktif (Harian)</Badge>
-        </div>
       </Card>
 
       {/* Users RBAC Management */}
       <Card className="overflow-hidden">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 md:px-6 py-4">
           <div className="flex items-center gap-2.5">
             <Users className="h-5 w-5 text-primary" />
             <h2 className="font-display text-base font-semibold text-slate-900">
@@ -287,7 +270,57 @@ export default function SettingsPage() {
           </Button>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile User Cards */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {loading ? (
+            <div className="px-4 py-8 text-center text-sm text-slate-400">
+              Memuat daftar pengguna...
+            </div>
+          ) : (
+            users.map((u) => (
+              <div key={u.id} className="p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">
+                      {u.name}
+                    </p>
+                    <p className="font-mono text-xs text-slate-500">
+                      @{u.username}
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => toggleActive(u)}
+                    className="shrink-0"
+                  >
+                    {u.is_active ? "Nonaktifkan" : "Aktifkan"}
+                  </Button>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge variant={u.role === "owner" ? "info" : "default"}>
+                    <Shield className="h-3 w-3" />
+                    {u.role === "owner" ? "Pemilik (Owner)" : "Kasir"}
+                  </Badge>
+                  <Badge variant={u.is_active ? "success" : "danger"}>
+                    {u.is_active ? (
+                      <CheckCircle2 className="h-3 w-3" />
+                    ) : (
+                      <XCircle className="h-3 w-3" />
+                    )}
+                    {u.is_active ? "Aktif" : "Nonaktif"}
+                  </Badge>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Terdaftar: {formatDateTimeJakarta(u.created_at)}
+                </p>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/70 text-xs text-slate-500">

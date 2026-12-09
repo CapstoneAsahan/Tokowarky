@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
@@ -21,6 +21,12 @@ export const metadata: Metadata = {
     "Aplikasi manajemen inventaris stok dan kasir POS real-time untuk UMKM Toko Warky (ASAH 2026 Capstone A26-CS236).",
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 export default function RootLayout({
   children,
 }: {
@@ -31,7 +37,7 @@ export default function RootLayout({
       lang="id"
       className={`${inter.variable} ${jetbrains.variable}`}
     >
-      <body className="font-sans">
+      <body className="font-sans overflow-x-hidden">
         <Providers>{children}</Providers>
       </body>
     </html>

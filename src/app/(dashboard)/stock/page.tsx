@@ -176,52 +176,52 @@ export default function StockPage() {
     string,
     { label: string; variant: "success" | "danger" | "warning" | "info" }
   > = {
-    purchase: { label: "IN (Kulakan)", variant: "success" },
-    sale: { label: "OUT (Penjualan)", variant: "danger" },
-    void: { label: "REVERSAL (Void)", variant: "info" },
-    adjustment: { label: "OPNAME", variant: "warning" },
+    purchase: { label: "Masuk (Kulakan)", variant: "success" },
+    sale: { label: "Keluar (Penjualan)", variant: "danger" },
+    void: { label: "Pembatalan", variant: "info" },
+    adjustment: { label: "Opname", variant: "warning" },
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 md:gap-4">
         <div>
-          <h1 className="font-display text-[28px] leading-9 font-semibold text-heading">
+          <h1 className="font-display text-[22px] leading-7 md:text-[28px] md:leading-9 font-semibold text-heading">
             Barang Masuk (Kulakan) &amp; Opname Stok
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-xs md:text-sm text-slate-500">
             Catat restok dari agen/supplier, sesuaikan stok fisik dengan alasan
             wajib, dan pantau riwayat mutasi.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={openOpname}>
+        <div className="flex w-full md:w-auto items-center gap-2">
+          <Button variant="outline" size="sm" onClick={openOpname} className="flex-1 md:flex-none">
             <ClipboardCheck className="h-4 w-4" />
             Opname Stok
           </Button>
-          <Button size="sm" onClick={openStockIn}>
+          <Button size="sm" onClick={openStockIn} className="flex-1 md:flex-none">
             <PackagePlus className="h-4 w-4" />
-            Catat Kulakan (IN)
+            Catat Kulakan
           </Button>
         </div>
       </div>
 
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full md:w-auto items-center gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0">
           {[
             { value: "", label: "Semua Mutasi" },
-            { value: "purchase", label: "Masuk (IN)" },
-            { value: "sale", label: "Keluar (OUT)" },
-            { value: "void", label: "Reversal (Void)" },
+            { value: "purchase", label: "Masuk" },
+            { value: "sale", label: "Keluar" },
+            { value: "void", label: "Pembatalan" },
             { value: "adjustment", label: "Opname" },
           ].map((f) => (
             <button
               key={f.value}
               type="button"
               onClick={() => setTypeFilter(f.value)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                 typeFilter === f.value
                   ? "bg-primary text-white"
                   : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
@@ -239,14 +239,82 @@ export default function StockPage() {
 
       {/* Movements Table */}
       <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile Stock Movement Cards */}
+        <div className="md:hidden divide-y divide-slate-100">
+          {loading ? (
+            <div className="px-4 py-8 text-center text-sm text-slate-400">
+              Memuat riwayat mutasi stok...
+            </div>
+          ) : movements.length === 0 ? (
+            <div className="px-4 py-8 text-center text-sm text-slate-400">
+              Belum ada riwayat mutasi stok.
+            </div>
+          ) : (
+            movements.map((m) => {
+              const delta = Number(m.qty_delta);
+              const badge = badgeByType[m.type] ?? {
+                label: m.type,
+                variant: "default" as const,
+              };
+              return (
+                <div key={m.id} className="p-3.5 space-y-2">
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <ProductColorBadge
+                        icon={m.products.icon}
+                        color={m.products.color}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-slate-900">
+                          {m.products.name}
+                        </p>
+                        <p className="font-mono text-[11px] text-slate-400">
+                          {m.products.sku}
+                        </p>
+                      </div>
+                    </div>
+                    <span
+                      className={`font-mono text-sm font-bold tabular-nums shrink-0 ${
+                        delta > 0
+                          ? "text-emerald-600"
+                          : delta < 0
+                          ? "text-red-600"
+                          : "text-slate-500"
+                      }`}
+                    >
+                      {delta > 0 ? `+${delta}` : delta} {m.products.unit}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Badge variant={badge.variant}>{badge.label}</Badge>
+                    <span className="text-[11px] text-slate-400">
+                      {formatDateTimeJakarta(m.created_at)} ·{" "}
+                      {m.users?.name ?? "Sistem"}
+                    </span>
+                  </div>
+
+                  {m.reason && (
+                    <p className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-slate-600">
+                      {m.reason}
+                    </p>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/70 text-xs text-slate-500">
                 <th className="px-4 py-3 font-medium">Waktu</th>
                 <th className="px-4 py-3 font-medium">Produk</th>
                 <th className="px-4 py-3 font-medium">Jenis Mutasi</th>
-                <th className="px-4 py-3 text-right font-medium">Delta</th>
+                <th className="px-4 py-3 text-right font-medium">Perubahan</th>
                 <th className="px-4 py-3 font-medium">Alasan / Keterangan</th>
                 <th className="px-4 py-3 font-medium">Petugas</th>
               </tr>
@@ -598,7 +666,7 @@ export default function StockPage() {
             </div>
             <div>
               <p className="text-[11px] font-medium text-muted-foreground">
-                Selisih (Delta)
+                Selisih
               </p>
               <p
                 className={`mt-1 font-mono text-xl font-bold tabular-nums ${

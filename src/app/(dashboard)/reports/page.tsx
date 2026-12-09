@@ -9,7 +9,6 @@ import {
   Layers,
   ReceiptText,
   History,
-  FlaskConical,
   RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -157,8 +156,12 @@ export default function ReportsPage() {
     doc.setFontSize(16);
     doc.text("Laporan Rekap Penjualan — Toko Warky", 14, 18);
     doc.setFontSize(10);
+    const sourceLabel =
+      appliedFilters.prefix === "ALL"
+        ? "Semua"
+        : appliedFilters.prefix.replace(/-$/, "");
     doc.text(
-      `Periode: ${appliedFilters.startDate || "Semua"} s/d ${appliedFilters.endDate || "Sekarang"} | Sumber: ${appliedFilters.prefix}`,
+      `Periode: ${appliedFilters.startDate || "Semua"} s/d ${appliedFilters.endDate || "Sekarang"} | Sumber: ${sourceLabel}`,
       14,
       25
     );
@@ -209,23 +212,23 @@ export default function ReportsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 md:gap-4">
         <div>
-          <h1 className="font-display text-[28px] leading-9 font-semibold text-heading">
+          <h1 className="font-display text-[22px] leading-7 md:text-[28px] md:leading-9 font-semibold text-heading">
             Laporan Rekap &amp; Ekspor
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-xs md:text-sm text-slate-500">
             Rekapitulasi penjualan harian dan per SKU lengkap dengan ekspor CSV
             dan PDF.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={exportCsv} disabled={!data}>
+        <div className="flex w-full md:w-auto items-center gap-2">
+          <Button variant="outline" size="sm" onClick={exportCsv} disabled={!data} className="flex-1 md:flex-none">
             <Download className="h-3.5 w-3.5" />
             Ekspor CSV
           </Button>
-          <Button size="sm" onClick={exportPdf} disabled={!data}>
+          <Button size="sm" onClick={exportPdf} disabled={!data} className="flex-1 md:flex-none">
             <FileText className="h-3.5 w-3.5" />
             Ekspor PDF
           </Button>
@@ -267,21 +270,15 @@ export default function ReportsPage() {
                 { value: "ALL", label: "Semua Penjualan", icon: Layers },
                 {
                   value: "POS-",
-                  label: "POS Baru (POS-)",
+                  label: "POS Baru (POS)",
                   icon: ReceiptText,
                   iconClassName: "text-primary",
                 },
                 {
                   value: "HIST-",
-                  label: "Historis Asli (HIST-)",
+                  label: "Historis Asli (HIST)",
                   icon: History,
                   iconClassName: "text-emerald-600",
-                },
-                {
-                  value: "SYN-",
-                  label: "Sintetis (SYN-)",
-                  icon: FlaskConical,
-                  iconClassName: "text-sky-600",
                 },
               ]}
             />
@@ -317,28 +314,28 @@ export default function ReportsPage() {
 
       {/* Summary Cards */}
       {data && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card className="p-4">
-            <p className="text-xs text-slate-500">Total Transaksi</p>
-            <p className="mt-1 font-display text-2xl font-bold text-slate-900 tabular-nums">
+        <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+          <Card className="p-3.5 md:p-4">
+            <p className="text-[11px] md:text-xs text-slate-500">Total Transaksi</p>
+            <p className="mt-1 font-display text-lg md:text-2xl font-bold text-slate-900 tabular-nums">
               {formatNumber(data.summary.totalTransactions)}
             </p>
           </Card>
-          <Card className="p-4">
-            <p className="text-xs text-slate-500">Total Omzet</p>
-            <p className="mt-1 font-display text-2xl font-bold text-primary tabular-nums">
+          <Card className="p-3.5 md:p-4">
+            <p className="text-[11px] md:text-xs text-slate-500">Total Omzet</p>
+            <p className="mt-1 font-display text-lg md:text-2xl font-bold text-primary tabular-nums truncate">
               {formatRupiah(data.summary.totalRevenue)}
             </p>
           </Card>
-          <Card className="p-4">
-            <p className="text-xs text-slate-500">Estimasi Modal (HPP)</p>
-            <p className="mt-1 font-display text-2xl font-bold text-slate-700 tabular-nums">
+          <Card className="p-3.5 md:p-4">
+            <p className="text-[11px] md:text-xs text-slate-500">Estimasi Modal (HPP)</p>
+            <p className="mt-1 font-display text-lg md:text-2xl font-bold text-slate-700 tabular-nums truncate">
               {formatRupiah(data.summary.totalCost)}
             </p>
           </Card>
-          <Card className="p-4">
-            <p className="text-xs text-slate-500">Estimasi Laba Kotor</p>
-            <p className="mt-1 font-display text-2xl font-bold text-success-foreground tabular-nums">
+          <Card className="p-3.5 md:p-4">
+            <p className="text-[11px] md:text-xs text-slate-500">Estimasi Laba Kotor</p>
+            <p className="mt-1 font-display text-lg md:text-2xl font-bold text-success-foreground tabular-nums truncate">
               {formatRupiah(data.summary.estimatedProfit)}
             </p>
           </Card>
@@ -369,83 +366,174 @@ export default function ReportsPage() {
 
       {/* Table */}
       <Card className="overflow-hidden">
-        <div className="overflow-x-auto">
-          {loading || !data ? (
-            <div className="p-10 text-center text-sm text-slate-400">
-              Menghitung rekapitulasi laporan...
+        {loading || !data ? (
+          <div className="p-10 text-center text-sm text-slate-400">
+            Menghitung rekapitulasi laporan...
+          </div>
+        ) : (
+          <>
+            {/* Mobile Report Cards */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {view === "sku"
+                ? data.bySku.map((row) => (
+                    <div key={row.sku} className="p-3.5 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-900">
+                            {row.name}
+                          </p>
+                          <p className="font-mono text-[11px] text-slate-500">
+                            {row.sku}
+                          </p>
+                        </div>
+                        <Badge variant="outline" className="shrink-0">
+                          {row.category}
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50/80 px-3 py-2 text-xs">
+                        <div>
+                          <span className="block text-[10px] text-slate-400">
+                            Terjual
+                          </span>
+                          <span className="font-mono font-semibold text-slate-800 tabular-nums">
+                            {formatNumber(row.qty)} {row.unit}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="block text-[10px] text-slate-400">
+                            Omzet
+                          </span>
+                          <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                            {formatRupiah(row.revenue)}
+                          </span>
+                        </div>
+                        <div className="text-right">
+                          <span className="block text-[10px] text-slate-400">
+                            Est. Laba
+                          </span>
+                          <span className="font-mono font-semibold text-emerald-700 tabular-nums">
+                            {formatRupiah(row.profit)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                : data.byDate.map((row) => (
+                    <div key={row.date} className="p-3.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-semibold text-slate-900">
+                          {row.date}
+                        </span>
+                        <Badge variant="default" className="tabular-nums">
+                          {row.transactions} transaksi
+                        </Badge>
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50/80 px-3 py-2 text-xs">
+                        <div>
+                          <span className="block text-[10px] text-slate-400">
+                            Omzet
+                          </span>
+                          <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                            {formatRupiah(row.revenue)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="block text-[10px] text-slate-400">
+                            Modal
+                          </span>
+                          <span className="font-mono text-slate-600 tabular-nums">
+                            {formatRupiah(row.cost)}
+                          </span>
+                        </div>
+                        <div className="text-right">
+                          <span className="block text-[10px] text-slate-400">
+                            Est. Laba
+                          </span>
+                          <span className="font-mono font-semibold text-emerald-700 tabular-nums">
+                            {formatRupiah(row.profit)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
             </div>
-          ) : view === "sku" ? (
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/70 text-xs text-slate-500">
-                  <th className="px-4 py-3 font-medium">SKU</th>
-                  <th className="px-4 py-3 font-medium">Nama Barang</th>
-                  <th className="px-4 py-3 font-medium">Kategori</th>
-                  <th className="px-4 py-3 text-right font-medium">Terjual</th>
-                  <th className="px-4 py-3 text-right font-medium">Omzet</th>
-                  <th className="px-4 py-3 text-right font-medium">Est. Laba</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {data.bySku.map((row) => (
-                  <tr key={row.sku}>
-                    <td className="px-4 py-3 font-mono text-xs text-slate-600">
-                      {row.sku}
-                    </td>
-                    <td className="px-4 py-3 font-medium text-slate-900">
-                      {row.name}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge variant="outline">{row.category}</Badge>
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
-                      {formatNumber(row.qty)} {row.unit}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
-                      {formatRupiah(row.revenue)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-xs font-semibold text-emerald-700 tabular-nums">
-                      {formatRupiah(row.profit)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/70 text-xs text-slate-500">
-                  <th className="px-4 py-3 font-medium">Tanggal</th>
-                  <th className="px-4 py-3 text-right font-medium">Transaksi</th>
-                  <th className="px-4 py-3 text-right font-medium">Omzet</th>
-                  <th className="px-4 py-3 text-right font-medium">Modal</th>
-                  <th className="px-4 py-3 text-right font-medium">Est. Laba</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {data.byDate.map((row) => (
-                  <tr key={row.date}>
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-900">
-                      {row.date}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
-                      {row.transactions}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
-                      {formatRupiah(row.revenue)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-xs text-slate-500 tabular-nums">
-                      {formatRupiah(row.cost)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-xs font-semibold text-emerald-700 tabular-nums">
-                      {formatRupiah(row.profit)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+
+            {/* Desktop Report Table */}
+            <div className="hidden md:block overflow-x-auto">
+              {view === "sku" ? (
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-100 bg-slate-50/70 text-xs text-slate-500">
+                      <th className="px-4 py-3 font-medium">SKU</th>
+                      <th className="px-4 py-3 font-medium">Nama Barang</th>
+                      <th className="px-4 py-3 font-medium">Kategori</th>
+                      <th className="px-4 py-3 text-right font-medium">Terjual</th>
+                      <th className="px-4 py-3 text-right font-medium">Omzet</th>
+                      <th className="px-4 py-3 text-right font-medium">Est. Laba</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {data.bySku.map((row) => (
+                      <tr key={row.sku}>
+                        <td className="px-4 py-3 font-mono text-xs text-slate-600">
+                          {row.sku}
+                        </td>
+                        <td className="px-4 py-3 font-medium text-slate-900">
+                          {row.name}
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge variant="outline">{row.category}</Badge>
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
+                          {formatNumber(row.qty)} {row.unit}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                          {formatRupiah(row.revenue)}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono text-xs font-semibold text-emerald-700 tabular-nums">
+                          {formatRupiah(row.profit)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-100 bg-slate-50/70 text-xs text-slate-500">
+                      <th className="px-4 py-3 font-medium">Tanggal</th>
+                      <th className="px-4 py-3 text-right font-medium">Transaksi</th>
+                      <th className="px-4 py-3 text-right font-medium">Omzet</th>
+                      <th className="px-4 py-3 text-right font-medium">Modal</th>
+                      <th className="px-4 py-3 text-right font-medium">Est. Laba</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {data.byDate.map((row) => (
+                      <tr key={row.date}>
+                        <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-900">
+                          {row.date}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono text-xs tabular-nums">
+                          {row.transactions}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                          {formatRupiah(row.revenue)}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono text-xs text-slate-500 tabular-nums">
+                          {formatRupiah(row.cost)}
+                        </td>
+                        <td className="px-4 py-3 text-right font-mono text-xs font-semibold text-emerald-700 tabular-nums">
+                          {formatRupiah(row.profit)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </>
+        )}
       </Card>
     </div>
   );

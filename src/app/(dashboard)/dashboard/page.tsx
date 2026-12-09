@@ -125,12 +125,12 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3 md:gap-4">
         <div>
-          <h1 className="font-display text-[28px] leading-9 font-semibold text-heading">
+          <h1 className="font-display text-[22px] leading-7 md:text-[28px] md:leading-9 font-semibold text-heading">
             Dasbor Rekap Toko Warky
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-xs md:text-sm text-slate-500">
             Pantauan penjualan harian, bulanan, dan status stok real-time.
           </p>
         </div>
@@ -149,76 +149,76 @@ export default function DashboardPage() {
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
+      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        <Card className="p-3.5 md:p-5">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[11px] md:text-xs font-medium text-slate-500">
               Omzet Hari Ini
             </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-50 text-primary">
-              <TrendingUp className="h-4 w-4" />
+            <div className="flex h-7 w-7 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-primary">
+              <TrendingUp className="h-3.5 w-3.5 md:h-4 md:w-4" />
             </div>
           </div>
-          <p className="mt-3 font-display text-2xl font-bold text-slate-900 tabular-nums">
+          <p className="mt-2 md:mt-3 font-display text-lg md:text-2xl font-bold text-slate-900 tabular-nums truncate">
             {formatRupiah(summary.todaySalesTotal)}
           </p>
-          <p className="mt-1 text-xs text-slate-500 tabular-nums">
+          <p className="mt-1 text-[11px] md:text-xs text-slate-500 tabular-nums">
             {summary.todayTxCount} transaksi hari ini
           </p>
         </Card>
 
-        <Card className="p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
+        <Card className="p-3.5 md:p-5">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[11px] md:text-xs font-medium text-slate-500">
               Omzet Bulan Ini
             </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-              <ShoppingBag className="h-4 w-4" />
+            <div className="flex h-7 w-7 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
+              <ShoppingBag className="h-3.5 w-3.5 md:h-4 md:w-4" />
             </div>
           </div>
-          <p className="mt-3 font-display text-2xl font-bold text-slate-900 tabular-nums">
+          <p className="mt-2 md:mt-3 font-display text-lg md:text-2xl font-bold text-slate-900 tabular-nums truncate">
             {formatRupiah(summary.monthSalesTotal)}
           </p>
-          <p className="mt-1 text-xs text-slate-500 tabular-nums">
+          <p className="mt-1 text-[11px] md:text-xs text-slate-500 tabular-nums line-clamp-2 md:line-clamp-none">
             {summary.monthTxCount} transaksi bulan ini · Historis:{" "}
             {formatRupiah(summary.allTimeSalesTotal)}
           </p>
         </Card>
 
-        <Card className="p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
+        <Card className="p-3.5 md:p-5">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[11px] md:text-xs font-medium text-slate-500">
               Produk Aktif
             </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <Package className="h-4 w-4" />
+            <div className="flex h-7 w-7 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <Package className="h-3.5 w-3.5 md:h-4 md:w-4" />
             </div>
           </div>
-          <p className="mt-3 font-display text-2xl font-bold text-slate-900 tabular-nums">
+          <p className="mt-2 md:mt-3 font-display text-lg md:text-2xl font-bold text-slate-900 tabular-nums">
             {summary.activeProductsCount} SKU
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-[11px] md:text-xs text-slate-500">
             {summary.categoriesCount} kategori · {summary.suppliersCount} supplier
           </p>
         </Card>
 
         <Card
-          className={`p-5 ${
+          className={`p-3.5 md:p-5 ${
             summary.lowStockCount > 0 ? "border-amber-300 bg-amber-50/40" : ""
           }`}
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-600">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[11px] md:text-xs font-medium text-slate-600">
               Peringatan Stok Tipis
             </span>
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-              <AlertTriangle className="h-4 w-4" />
+            <div className="flex h-7 w-7 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+              <AlertTriangle className="h-3.5 w-3.5 md:h-4 md:w-4" />
             </div>
           </div>
-          <p className="mt-3 font-display text-2xl font-bold text-slate-900 tabular-nums">
+          <p className="mt-2 md:mt-3 font-display text-lg md:text-2xl font-bold text-slate-900 tabular-nums">
             {summary.lowStockCount} SKU
           </p>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="mt-1 text-[11px] md:text-xs text-slate-600">
             {summary.lowStockCount > 0
               ? "Perlu segera kulakan / restok"
               : "Semua stok di atas batas minimum"}
@@ -338,7 +338,52 @@ export default function DashboardPage() {
               Riwayat lengkap
             </Link>
           </div>
-          <div className="overflow-x-auto">
+          {/* Mobile List View */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {data.recentTransactions.map((tx) => (
+              <div
+                key={tx.id}
+                className="flex items-center justify-between gap-3 py-2.5"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-mono text-xs font-semibold text-slate-900">
+                    {tx.code}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-400">
+                    {formatDateTimeJakarta(tx.created_at)} ·{" "}
+                    {tx.payment_method === "CASH"
+                      ? "Tunai"
+                      : tx.payment_method === "QRIS"
+                      ? "QRIS"
+                      : "-"}
+                  </p>
+                </div>
+                <div className="flex flex-col items-end gap-1 shrink-0">
+                  <span className="font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                    {formatRupiah(tx.total)}
+                  </span>
+                  <Badge
+                    variant={
+                      tx.status === "void"
+                        ? "danger"
+                        : tx.type === "purchase"
+                        ? "info"
+                        : "success"
+                    }
+                  >
+                    {tx.status === "void"
+                      ? "Void"
+                      : tx.type === "purchase"
+                      ? "Kulakan"
+                      : "Selesai"}
+                  </Badge>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-100 text-slate-500">
