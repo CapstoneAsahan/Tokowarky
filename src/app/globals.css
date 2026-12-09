@@ -48,6 +48,22 @@
     @apply border-border;
   }
 
+  button:enabled,
+  a[href],
+  label[for],
+  select:enabled,
+  input[type="checkbox"]:enabled,
+  input[type="radio"]:enabled {
+    @apply cursor-pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input[type="checkbox"]:disabled,
+  input[type="radio"]:disabled {
+    @apply cursor-not-allowed;
+  }
+
   body {
     @apply bg-background text-foreground antialiased selection:bg-primary/15 selection:text-primary;
     font-size: 14px;
@@ -58,6 +74,17 @@
   :where(button, a, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid hsl(var(--focus-ring));
     outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

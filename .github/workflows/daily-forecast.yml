@@ -1,0 +1,42 @@
+name: Daily forecast
+
+on:
+  schedule:
+    - cron: "0 17 * * *" # 00.00 WIB
+  workflow_dispatch:
+    inputs:
+      product_id:
+        description: "ID produk yang diprediksi. Kosongkan untuk semua produk."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-forecast-${{ github.event.inputs.product_id || 'all' }}
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - run: python -m pip install -r ml/requirements-ml.txt
+
+      - name: Generate forecasts
+        run: |
+          if [ -n "$FORECAST_PRODUCT_ID" ]; then
+            python ml/predict_forecast.py --product-id "$FORECAST_PRODUCT_ID"
+          else
+            python ml/predict_forecast.py
+          fi
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FORECAST_PRODUCT_ID: ${{ github.event.inputs.product_id }}

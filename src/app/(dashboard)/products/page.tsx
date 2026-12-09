@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useSession } from "next-auth/react";
 import Papa from "papaparse";
+import productCatalog from "@/data/product-catalog.json";
 import {
   Plus,
   Search,
@@ -26,6 +27,8 @@ import {
 } from "@/components/ui/product-icon";
 import { formatRupiah } from "@/lib/utils";
 import type { ProductDTO, CategoryDTO } from "@/types";
+
+const PRODUCT_SUGGESTION_LIMIT = 5;
 
 export default function ProductsPage() {
   const { data: session } = useSession();
@@ -56,6 +59,9 @@ export default function ProductsPage() {
     color: "#0F766E",
     image_url: "",
   });
+  const [selectedCatalogProductId, setSelectedCatalogProductId] = useState<
+    string | null
+  >(null);
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
 
@@ -108,8 +114,18 @@ export default function ProductsPage() {
     );
   });
 
+  const productSuggestions = useMemo(() => {
+    const search = form.name.trim().toLocaleLowerCase("id");
+    if (editingProduct || selectedCatalogProductId || !search) return [];
+
+    return productCatalog
+      .filter((product) => product.name.toLocaleLowerCase("id").includes(search))
+      .slice(0, PRODUCT_SUGGESTION_LIMIT);
+  }, [editingProduct, form.name, selectedCatalogProductId]);
+
   function openNewProduct() {
     setEditingProduct(null);
+    setSelectedCatalogProductId(null);
     setForm({
       sku: "",
       name: "",
@@ -129,6 +145,7 @@ export default function ProductsPage() {
 
   function openEditProduct(p: ProductDTO) {
     setEditingProduct(p);
+    setSelectedCatalogProductId(null);
     setForm({
       sku: p.sku,
       name: p.name,
@@ -221,11 +238,19 @@ export default function ProductsPage() {
         return;
       }
 
-      toast.success(
-        editingProduct
-          ? "Data barang berhasil diperbarui"
-          : "Barang baru berhasil ditambahkan"
-      );
+      if (editingProduct) {
+        toast.success("Data barang berhasil diperbarui");
+      } else if (json.forecastTrigger?.status === "requested") {
+        toast.success(
+          "Barang berhasil ditambahkan. Prediksi stok otomatis sudah diminta."
+        );
+      } else {
+        toast.error(
+          `Barang berhasil ditambahkan, tetapi prediksi otomatis gagal dipicu: ${
+            json.forecastTrigger?.error ?? "Status pemicu tidak tersedia."
+          }`
+        );
+      }
       setProductSheetOpen(false);
       loadData();
     } finally {
@@ -326,9 +351,23 @@ export default function ProductsPage() {
         toast.error(json.error ?? "Impor CSV gagal");
         return;
       }
-      toast.success(
-        `Impor selesai: ${json.data.created} ditambahkan, ${json.data.skipped} dilewati.`
-      );
+      const importMessage = `Impor selesai: ${json.data.created} ditambahkan, ${json.data.skipped} dilewati.`;
+      if (
+        json.data.created > 0 &&
+        json.forecastTrigger?.status === "failed"
+      ) {
+        toast.error(
+          `${importMessage} Prediksi otomatis gagal dipicu: ${json.forecastTrigger.error}`
+        );
+      } else {
+        toast.success(
+          `${importMessage}${
+            json.forecastTrigger?.status === "requested"
+              ? " Prediksi otomatis sudah diminta."
+              : ""
+          }`
+        );
+      }
       setImportSheetOpen(false);
       setCsvRows([]);
       loadData();
@@ -647,8 +686,57 @@ export default function ProductsPage() {
               required
               placeholder="Contoh: Gas LPG 3kg Melon"
               value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              onChange={(e) => {
+                setSelectedCatalogProductId(null);
+                setForm((prev) => ({ ...prev, name: e.target.value }));
+              }}
             />
+            {!editingProduct && form.name.trim() && (
+              <div className="mt-2">
+                {productSuggestions.length > 0 ? (
+                  <>
+                    <p className="mb-1.5 text-xs text-slate-600">
+                      Rekomendasi barang, pilih untuk mengisi nama dan SKU
+                    </p>
+                    <ul className="max-h-52 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1">
+                      {productSuggestions.map((product) => (
+                        <li key={product.productId}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setForm((prev) => ({
+                                ...prev,
+                                name: product.name,
+                                sku: product.productId,
+                              }));
+                              setSelectedCatalogProductId(product.productId);
+                            }}
+                            className="flex min-h-11 w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left transition-colors hover:bg-slate-50 active:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                            aria-label={`${product.name}, SKU ${product.productId}, kategori ${product.category}`}
+                          >
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm font-medium text-slate-900">
+                                {product.name}
+                              </span>
+                              <span className="block truncate text-xs text-slate-600">
+                                {product.category}
+                              </span>
+                            </span>
+                            <span className="shrink-0 font-mono text-xs text-slate-600">
+                              {product.productId}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                ) : !selectedCatalogProductId ? (
+                  <p className="text-xs text-slate-600">
+                    Tidak ada rekomendasi yang cocok.
+                  </p>
+                ) : null}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">

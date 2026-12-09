@@ -56,6 +56,19 @@ pnpm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# local env files
+.env
+.env*.local
+/.env*
+C02 - DB_Handoff_TokoWarky/Credential_Warky.txt
+
+# backups
+/backups
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
 # Python - DS and AI development
 __pycache__/
 *.pyc
@@ -77,3 +90,10 @@ Desktop.ini
 
 # Deployment
 .vercel/
+
+# virtual environment
+.venv/
+
+# python
+__pycache__/
+*.py[cod]

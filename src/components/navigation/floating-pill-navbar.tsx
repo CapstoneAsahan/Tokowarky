@@ -8,6 +8,7 @@ import {
   ShoppingCart,
   Package,
   ReceiptText,
+  BarChart3,
   AlertTriangle,
   LogOut,
   Store,
@@ -33,6 +34,7 @@ export function FloatingPillNavbar({
     { href: "/pos", label: "Kasir POS", icon: ShoppingCart },
     { href: "/products", label: "Produk", icon: Package },
     { href: "/transactions", label: "Riwayat", icon: ReceiptText },
+    { href: "/forecasts", label: "Prediksi Stok", icon: BarChart3 },
   ];
 
   return (
@@ -70,13 +72,15 @@ export function FloatingPillNavbar({
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap",
+                  "flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-all whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
                   active
                    ? "bg-primary text-primary-foreground shadow-sm"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 )}
+                aria-label={item.label}
+                aria-current={active ? "page" : undefined}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden md:inline">{item.label}</span>
               </Link>
             );
