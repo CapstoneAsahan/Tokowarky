@@ -91,28 +91,6 @@ Desktop.ini
 # Deployment
 .vercel/
 
-# Python - DS and AI development
-__pycache__/
-*.pyc
-.venv/
-venv/
-.ipynb_checkpoints/
-.pytest_cache/
-
-# Temporary and cache files
-*.tmp
-*.temp
-.cache/
-/tmp/
-
-# Operating system files
-.DS_Store
-Thumbs.db
-Desktop.ini
-
-# Deployment
-.vercel/
-
 # virtual environment
 .venv/
 
