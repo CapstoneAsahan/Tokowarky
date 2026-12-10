@@ -14,6 +14,7 @@ import {
   Tag,
   Package,
   Download,
+  FileSpreadsheet,
   ImagePlus,
   X,
 } from "lucide-react";
@@ -78,6 +79,21 @@ export default function ProductsPage() {
   const [importSheetOpen, setImportSheetOpen] = useState(false);
   const [csvRows, setCsvRows] = useState<Record<string, string>[]>([]);
   const [importing, setImporting] = useState(false);
+  const [csvFileName, setCsvFileName] = useState("");
+  const [csvValidationErrors, setCsvValidationErrors] = useState<string[]>([]);
+  const [csvValidationStatus, setCsvValidationStatus] = useState("");
+  const [importResult, setImportResult] = useState<{
+    created: number;
+    skipped: number;
+    errors: string[];
+    total: number;
+    kind: "full" | "partial" | "skipped";
+  } | null>(null);
+  const [importRequestError, setImportRequestError] = useState("");
+  const [importUncertain, setImportUncertain] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [draggingCsv, setDraggingCsv] = useState(false);
+  const [csvFileSize, setCsvFileSize] = useState<number | null>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -312,23 +328,88 @@ export default function ProductsPage() {
   function handleCsvFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    processCsvFile(file);
+    e.target.value = "";
+  }
+
+  function processCsvFile(file: File) {
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+      setCsvFileName(file.name);
+      setCsvFileSize(file.size);
+      setCsvRows([]);
+      setCsvValidationErrors(["Pilih file dengan format .csv."]);
+      setCsvValidationStatus("Format file tidak sesuai");
+      return;
+    }
+    setCsvFileName(file.name);
+    setCsvFileSize(file.size);
+    setCsvRows([]);
+    setCsvValidationErrors([]);
+    setCsvValidationStatus("Memeriksa file...");
+    setImportResult(null);
+    setImportRequestError("");
+    setImportUncertain(false);
     Papa.parse<Record<string, string>>(file, {
       header: true,
       skipEmptyLines: true,
       complete: (results) => {
-        setCsvRows(results.data ?? []);
+        const errors: string[] = [];
+        const headers = (results.meta.fields ?? []).map((header) => header.trim());
+        const requiredHeaders = ["sku", "name", "category"];
+        const expectedHeaders = [
+          "sku", "name", "category", "unit", "variant", "cost_price",
+          "sell_price", "current_stock", "min_stock", "icon", "color",
+        ];
+        const seenHeaders = new Set<string>();
+        for (const header of headers) {
+          if (seenHeaders.has(header)) errors.push(`Header "${header}" muncul lebih dari sekali.`);
+          seenHeaders.add(header);
+        }
+        const missing = requiredHeaders.filter((header) => !headers.includes(header));
+        if (missing.length) errors.push(`Header wajib hilang atau salah: ${missing.join(", ")}.`);
+        const unknown = headers.filter((header) => !expectedHeaders.includes(header));
+        if (unknown.length) errors.push(`Header tidak dikenal: ${unknown.join(", ")}. Gunakan nama header template.`);
+        if ((results.errors ?? []).length) {
+          errors.push(`File memiliki kesalahan parsing CSV: ${results.errors[0].message}`);
+        }
+        const rows = results.data ?? [];
+        if (!rows.length) errors.push("File tidak berisi data produk (hanya header atau kosong).");
+        const duplicateSkus = new Set<string>();
+        const seenSkus = new Set<string>();
+        rows.forEach((row, index) => {
+          const values = Object.values(row);
+          if (values.length !== headers.length) {
+            errors.push(`Data ke-${index + 1}: jumlah kolom tidak sesuai dengan header.`);
+          }
+          const sku = (row.sku ?? "").trim().toUpperCase();
+          if (sku && seenSkus.has(sku)) duplicateSkus.add(sku);
+          if (sku) seenSkus.add(sku);
+        });
+        if (duplicateSkus.size) {
+          errors.push(`SKU duplikat dalam file: ${Array.from(duplicateSkus).join(", ")}. Perbaiki sebelum mengimpor.`);
+        }
+        setCsvRows(rows);
+        setCsvValidationErrors(errors);
+        setCsvValidationStatus(errors.length ? "Perlu diperbaiki" : "Struktur CSV valid");
       },
-      error: () => {
-        toast.error("Gagal membaca file CSV.");
+      error: (error) => {
+        setCsvValidationErrors([`Gagal membaca file CSV: ${error.message}`]);
+        setCsvValidationStatus("File tidak dapat dibaca");
       },
     });
   }
 
   function downloadCsvTemplate() {
-    const csv =
-      "sku,name,category,unit,variant,cost_price,sell_price,current_stock,min_stock,icon,color\n" +
-      "WKY-GAS-12KG,Gas LPG 12kg Biru,Gas LPG,tabung,12kg,185000,200000,4,2,flame,#EF4444\n";
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const rows = [
+      ["sku","name","category","unit","variant","cost_price","sell_price","current_stock","min_stock","icon","color"],
+      ["WKY-GAS-12KG","Gas LPG 12kg Biru","Gas LPG","tabung","12kg","185000","200000","4","2","flame","#EF4444"],
+      ["WKY-GAS-3KG","Gas LPG 3kg Melon","Gas LPG","tabung","3kg","18000","22000","12","5","flame","#10B981"],
+      ["WKY-AIR-19L","Air Mineral Galon 19L","Air Minum","galon","19L","16000","22000","8","3","droplet","#0EA5E9"],
+      ["WKY-MIE-ORI","Mie Instan Original","Makanan","pcs","Original","2500","3500","36","10","cookie","#F59E0B"],
+      ["WKY-SABUN-450","Sabun Cuci Cair 450ml","Kebutuhan Rumah Tangga","botol","450ml","12500","16000","6","2","sparkles","#8B5CF6"],
+    ];
+    const csv = Papa.unparse(rows, { delimiter: ",", newline: "\r\n" });
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -338,8 +419,11 @@ export default function ProductsPage() {
   }
 
   async function submitImportCsv() {
-    if (csvRows.length === 0) return;
+    if (csvRows.length === 0 || csvValidationErrors.length > 0 || importing) return;
     setImporting(true);
+    setImportRequestError("");
+    setImportUncertain(false);
+    setImportResult(null);
     try {
       const res = await fetch("/api/products/import", {
         method: "POST",
@@ -348,28 +432,28 @@ export default function ProductsPage() {
       });
       const json = await res.json();
       if (!res.ok) {
-        toast.error(json.error ?? "Impor CSV gagal");
+        setImportRequestError(json.error ?? "Permintaan import gagal.");
+        setImportUncertain(res.status >= 500);
+        if (res.status >= 500) loadData();
         return;
       }
-      const importMessage = `Impor selesai: ${json.data.created} ditambahkan, ${json.data.skipped} dilewati.`;
-      if (
-        json.data.created > 0 &&
-        json.forecastTrigger?.status === "failed"
-      ) {
-        toast.error(
-          `${importMessage} Prediksi otomatis gagal dipicu: ${json.forecastTrigger.error}`
-        );
-      } else {
-        toast.success(
-          `${importMessage}${
-            json.forecastTrigger?.status === "requested"
-              ? " Prediksi otomatis sudah diminta."
-              : ""
-          }`
-        );
-      }
-      setImportSheetOpen(false);
-      setCsvRows([]);
+      const created = Number(json.data?.created ?? 0);
+      const skipped = Number(json.data?.skipped ?? 0);
+      const errors = Array.isArray(json.data?.errors) ? json.data.errors : [];
+      setImportResult({
+        created,
+        skipped,
+        errors,
+        total: csvRows.length,
+        kind: created === 0 ? "skipped" : skipped > 0 ? "partial" : "full",
+      });
+      loadData();
+      if (created === 0) toast.warning("Tidak ada produk yang ditambahkan.");
+      else if (skipped > 0) toast.warning(`Import selesai sebagian: ${created} ditambahkan, ${skipped} dilewati.`);
+      else toast.success(`${created} produk berhasil ditambahkan.`);
+    } catch {
+      setImportRequestError("Koneksi terputus saat mengimpor.");
+      setImportUncertain(true);
       loadData();
     } finally {
       setImporting(false);
@@ -1110,43 +1194,90 @@ export default function ProductsPage() {
       {/* CSV Import Bottom Sheet */}
       <BottomSheet
         open={importSheetOpen}
-        onClose={() => setImportSheetOpen(false)}
+        onClose={() => !importing && setImportSheetOpen(false)}
         title="Impor Master Barang via CSV"
         description="Unggah file CSV untuk menambahkan banyak produk sekaligus. SKU yang sudah ada otomatis dilewati."
         footer={
-          <div className="flex items-center justify-between">
-            <Button variant="outline" size="sm" onClick={downloadCsvTemplate}>
-              <Download className="h-3.5 w-3.5" />
-              Unduh Template CSV
-            </Button>
+          <div className="flex items-center justify-end gap-2">
+            <Button variant="outline" size="sm" onClick={() => setImportSheetOpen(false)} disabled={importing}>Batal</Button>
             <Button
               size="sm"
-              disabled={csvRows.length === 0 || importing}
+              loading={importing}
+              disabled={csvRows.length === 0 || csvValidationErrors.length > 0 || importing || !!importResult}
               onClick={submitImportCsv}
             >
-              {importing
-                ? "Mengimpor..."
-                : `Impor ${csvRows.length} Baris`}
+              {importing ? "Mengimpor..." : `Impor Produk (${csvRows.length})`}
             </Button>
           </div>
         }
       >
         <div className="space-y-4">
-          <Input type="file" accept=".csv" onChange={handleCsvFile} />
-          {csvRows.length > 0 && (
-            <div className="rounded-xl border border-slate-200 p-3 text-xs">
-              <p className="font-semibold text-slate-800 mb-2">
-                Pratinjau ({csvRows.length} baris terbaca):
-              </p>
-              <div className="max-h-48 overflow-auto space-y-1 font-mono text-[11px] text-slate-600">
-                {csvRows.slice(0, 10).map((r, i) => (
-                  <div key={i} className="truncate">
-                    {i + 1}. {r.sku} — {r.name} ({r.category}) Rp{r.sell_price}
-                  </div>
-                ))}
-              </div>
+          <div className="rounded-xl border border-primary/15 bg-primary-subtle p-4">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex items-start gap-3"><FileSpreadsheet className="h-6 w-6 text-primary" /><div><p className="text-sm font-semibold text-heading">Template CSV Produk</p><p className="mt-1 text-xs text-body">11 kolom dengan 5 contoh produk</p></div></div>
+              <Button onClick={downloadCsvTemplate}><Download className="h-4 w-4" />Unduh Template CSV</Button>
             </div>
-          )}
+            <ol className="mt-4 grid gap-2 border-t border-primary/10 pt-3 text-xs text-body sm:grid-cols-3"><li>1. Unduh dan buka template menggunakan Excel atau Google Sheets.</li><li>2. Ganti contoh produk dengan data barang toko.</li><li>3. Simpan sebagai CSV dan unggah kembali.</li></ol>
+          </div>
+          <section className="rounded-xl border border-border">
+            <button type="button" className="flex min-h-11 w-full items-center justify-between px-4 text-left text-sm font-semibold text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus" aria-expanded={guideOpen} onClick={() => setGuideOpen((open) => !open)}>
+              Lihat format dan contoh CSV
+              <span aria-hidden="true">{guideOpen ? "−" : "+"}</span>
+            </button>
+            {guideOpen && <div className="space-y-3 border-t border-border p-4 text-xs text-body">
+              <h3 className="font-semibold text-heading">A. Kolom wajib</h3>
+              <div className="overflow-x-auto"><table className="w-full min-w-[440px] text-left"><thead><tr>{["Header CSV","Keterangan","Contoh"].map((h) => <th key={h} className="p-2">{h}</th>)}</tr></thead><tbody>{[["sku","Kode unik barang.","WKY-GAS-12KG"],["name","Nama barang.","Gas LPG 12kg"],["category","Kategori barang.","Gas LPG"]].map((r) => <tr key={r[0]} className="border-t border-border"><td className="p-2 font-mono">{r[0]}</td><td className="p-2">{r[1]}</td><td className="p-2">{r[2]}</td></tr>)}</tbody></table></div>
+              <h3 className="font-semibold text-heading">B. Kolom opsional</h3>
+              <div className="overflow-x-auto"><table className="w-full min-w-[440px] text-left"><thead><tr>{["Header CSV","Keterangan","Contoh"].map((h) => <th key={h} className="p-2">{h}</th>)}</tr></thead><tbody>{[["unit","Satuan barang.","tabung"],["variant","Varian barang.","12kg"],["cost_price","Harga beli.","185000"],["sell_price","Harga jual.","200000"],["current_stock","Stok awal.","4"],["min_stock","Batas minimum stok.","2"],["icon","Ikon produk.","flame"],["color","Warna ikon produk.","#EF4444"]].map((r) => <tr key={r[0]} className="border-t border-border"><td className="p-2 font-mono">{r[0]}</td><td className="p-2">{r[1]}</td><td className="p-2">{r[2]}</td></tr>)}</tbody></table></div>
+              <p><strong>Contoh nilai:</strong> SKU <code>WKY-GAS-12KG</code>, nama <code>Gas LPG 12kg</code>, kategori <code>Gas LPG</code>, satuan <code>tabung</code>, varian <code>12kg</code>, harga <code>185000</code>/<code>200000</code>, stok <code>4</code>/<code>2</code>, ikon <code>flame</code>, warna <code>#EF4444</code>.</p>
+              <p>Kolom opsional tetap sebaiknya diisi dengan nilai aman; sel kosong tidak selalu memakai default.</p>
+              <h3 className="font-semibold text-heading">C. Ketentuan pengisian</h3>
+              <ul className="list-inside list-disc space-y-1"><li>Jangan mengubah nama header template.</li><li>Gunakan kode barang yang unik.</li><li>Masukkan harga tanpa simbol Rp atau pemisah ribuan.</li><li>Masukkan stok berupa angka bulat minimal 0.</li><li>SKU yang sudah terdaftar akan dilewati.</li><li>Kategori yang belum tersedia dibuat otomatis.</li><li>Hapus atau ganti seluruh contoh produk sebelum mengunggah file.</li></ul>
+              <details className="rounded-lg border border-border p-3"><summary className="cursor-pointer font-semibold text-heading">D. Ketentuan format lanjutan</summary><ul className="mt-3 list-inside list-disc space-y-1"><li>sku 2–50, name 2–150, category 1–100, unit 1–30 karakter.</li><li>variant maksimal 50, icon maksimal 50, color maksimal 20 karakter.</li><li>Jika field tidak disertakan: unit pcs; harga dan stok 0; min_stock 5; icon package; color #0F766E. Variant opsional/null.</li><li>Sel kosong berbeda dengan kolom yang tidak disertakan dan tidak selalu mendapat default; unit kosong gagal validasi.</li><li>Delimiter koma, UTF-8 disarankan. Harga/stok angka bulat nonnegatif tanpa pemisah.</li></ul></details>
+              <div className="overflow-x-auto rounded-lg bg-slate-50 p-3 font-mono text-[11px]">
+                sku,name,category,unit,variant,cost_price,sell_price,current_stock,min_stock,icon,color<br />
+                WKY-GAS-12KG,Gas LPG 12kg,Gas LPG,tabung,12kg,185000,200000,4,2,flame,#EF4444
+              </div>
+            </div>}
+          </section>
+          <div>
+            <Label htmlFor="csv-import-file">File produk</Label>
+            <div className={`rounded-xl border-2 border-dashed p-5 text-center ${draggingCsv ? "border-primary bg-primary-subtle" : csvValidationErrors.length ? "border-danger bg-danger-subtle" : "border-border bg-slate-50/60"}`} onDragOver={(event) => { event.preventDefault(); setDraggingCsv(true); }} onDragLeave={() => setDraggingCsv(false)} onDrop={(event) => { event.preventDefault(); setDraggingCsv(false); const file = event.dataTransfer.files[0]; if (file) processCsvFile(file); }}>
+              <Upload className="mx-auto h-6 w-6 text-primary" aria-hidden="true" /><p className="mt-2 text-sm font-semibold text-heading">Seret file CSV ke sini</p><p className="mt-1 text-xs text-muted-foreground">atau pilih file dari perangkat</p>
+              <label htmlFor="csv-import-file" className="mt-3 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary-hover focus-within:ring-2 focus-within:ring-focus">Pilih File CSV<input id="csv-import-file" type="file" accept=".csv,text/csv" onChange={handleCsvFile} disabled={importing} className="sr-only" aria-describedby="csv-file-status" /></label>
+              {csvFileName && <div className="mx-auto mt-4 flex max-w-lg flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-white px-3 py-2 text-left text-xs"><span className="min-w-0 flex-1 truncate font-medium text-heading">{csvFileName}</span><span className="text-muted-foreground">{csvFileSize == null ? "" : `${(csvFileSize / 1024).toFixed(1)} KB`}</span><button type="button" disabled={importing} onClick={() => { setCsvFileName(""); setCsvFileSize(null); setCsvRows([]); setCsvValidationErrors([]); setCsvValidationStatus(""); setImportResult(null); }} className="rounded px-2 py-1 font-medium text-danger-foreground hover:bg-danger-subtle">Hapus</button></div>}
+            </div>
+          </div>
+          {csvFileName && <div id="csv-file-status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+            <span className="truncate font-medium text-heading">{csvFileName}</span>
+            <span className={csvValidationErrors.length ? "text-danger" : "text-success-foreground"}>{csvValidationStatus}</span>
+            <span className="text-muted-foreground">{csvRows.length} data terbaca</span>
+          </div>}
+          {csvValidationErrors.length > 0 && <div className="max-h-36 overflow-y-auto rounded-lg border border-danger/20 bg-danger-subtle p-3 text-xs text-danger-foreground" role="alert">
+            <p className="mb-1 font-semibold">Periksa file sebelum melanjutkan:</p>
+            <ul className="list-inside list-disc space-y-1">{csvValidationErrors.map((error, i) => <li key={i}>{error}</li>)}</ul>
+          </div>}
+          {csvRows.length > 0 && csvValidationErrors.length === 0 && <div className="overflow-hidden rounded-xl border border-border">
+            <p className="border-b border-border bg-slate-50 px-3 py-2 text-xs font-semibold text-heading">Pratinjau · 10 baris pertama dari {csvRows.length}</p>
+            <div className="max-h-56 overflow-auto">
+              <table className="w-full min-w-[600px] text-left text-xs">
+                <thead className="sticky top-0 bg-white text-muted-foreground"><tr>{["SKU", "Nama produk", "Kategori", "Harga jual", "Stok awal"].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr></thead>
+                <tbody className="divide-y divide-border">{csvRows.slice(0, 10).map((r, i) => <tr key={i}><td className="px-3 py-2 font-mono">{r.sku}</td><td className="px-3 py-2">{r.name}</td><td className="px-3 py-2">{r.category}</td><td className="px-3 py-2 tabular-nums">{r.sell_price}</td><td className="px-3 py-2 tabular-nums">{r.current_stock}</td></tr>)}</tbody>
+              </table>
+            </div>
+          </div>}
+          {importRequestError && <div role="alert" className="rounded-lg border border-danger/20 bg-danger-subtle p-3 text-xs text-danger-foreground">
+            <p className="font-semibold">{importRequestError}</p>
+            {importUncertain && <p className="mt-1">Sebagian data mungkin sudah tersimpan karena proses import tidak atomic. Periksa daftar produk sebelum mencoba kembali.</p>}
+          </div>}
+          {importResult && <div className={`rounded-xl border p-4 ${importResult.kind === "full" ? "border-success/20 bg-success-subtle" : importResult.kind === "skipped" ? "border-warning/25 bg-warning-subtle" : "border-warning/25 bg-warning-subtle"}`} role="status">
+            <p className="text-sm font-semibold text-heading">{importResult.kind === "full" ? "Import berhasil" : importResult.kind === "skipped" ? "Tidak ada produk yang ditambahkan" : "Import selesai sebagian"}</p>
+            <p className="mt-1 text-xs text-body">Total data diproses: {importResult.total} · Berhasil ditambahkan: {importResult.created} · Dilewati: {importResult.skipped}</p>
+            {importResult.errors.length > 0 && <div className="mt-3 max-h-36 overflow-y-auto rounded-lg bg-white/70 p-3 text-xs text-body">
+              <p className="mb-1 font-semibold">Alasan data dilewati</p>
+              <ul className="space-y-1">{importResult.errors.map((error, i) => <li key={i}>{error.replace(/^Baris (?=\d+:)/, "Data ke-")}</li>)}</ul>
+            </div>}
+          </div>}
         </div>
       </BottomSheet>
     </div>
