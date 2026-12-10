@@ -11,11 +11,12 @@ import {
   RotateCcw,
   Archive,
   Package,
+  Search,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, Button, Badge, Input, Label } from "@/components/ui/primitives";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import type { ProductDTO } from "@/types";
+import type { CategoryDTO, ProductDTO } from "@/types";
 
 interface SupplierWithProducts {
   id: string;
@@ -42,12 +43,34 @@ const DAYS = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
 export default function SuppliersPage() {
   const [suppliers, setSuppliers] = useState<SupplierWithProducts[]>([]);
   const [products, setProducts] = useState<ProductDTO[]>([]);
+  const [categories, setCategories] = useState<CategoryDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [showInactive, setShowInactive] = useState(false);
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<SupplierWithProducts | null>(null);
   const [saving, setSaving] = useState(false);
+
+  // Quick Add / Manage Supplied Products Sheet
+  const [productSheetSupplier, setProductSheetSupplier] =
+    useState<SupplierWithProducts | null>(null);
+  const [quickProductIds, setQuickProductIds] = useState<string[]>([]);
+  const [quickProductQuery, setQuickProductQuery] = useState("");
+  const [savingProducts, setSavingProducts] = useState(false);
+  const [quickSheetTab, setQuickSheetTab] = useState<"select" | "create">("select");
+  const [creatingProduct, setCreatingProduct] = useState(false);
+  const [newProdForm, setNewProdForm] = useState({
+    sku: "",
+    name: "",
+    category_id: "",
+    unit: "pcs",
+    cost_price: "0",
+    sell_price: "0",
+    current_stock: "0",
+    min_stock: "5",
+  });
+
+  const [formProductQuery, setFormProductQuery] = useState("");
 
   const [form, setForm] = useState({
     name: "",
@@ -60,11 +83,12 @@ export default function SuppliersPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const [sRes, pRes] = await Promise.all([
+      const [sRes, pRes, cRes] = await Promise.all([
         fetch(`/api/suppliers?includeInactive=${showInactive}`, {
           cache: "no-store",
         }),
         fetch("/api/products", { cache: "no-store" }),
+        fetch("/api/categories", { cache: "no-store" }),
       ]);
       if (sRes.ok) {
         const j = await sRes.json();
@@ -73,6 +97,10 @@ export default function SuppliersPage() {
       if (pRes.ok) {
         const j = await pRes.json();
         setProducts(j.data ?? []);
+      }
+      if (cRes.ok) {
+        const j = await cRes.json();
+        setCategories(j.data ?? []);
       }
     } finally {
       setLoading(false);
@@ -85,6 +113,7 @@ export default function SuppliersPage() {
 
   function openCreate() {
     setEditing(null);
+    setFormProductQuery("");
     setForm({
       name: "",
       contact: "",
@@ -98,6 +127,7 @@ export default function SuppliersPage() {
 
   function openEdit(s: SupplierWithProducts) {
     setEditing(s);
+    setFormProductQuery("");
     setForm({
       name: s.name,
       contact: s.contact ?? "",
@@ -107,6 +137,125 @@ export default function SuppliersPage() {
       product_ids: s.product_suppliers.map((ps) => ps.product_id),
     });
     setSheetOpen(true);
+  }
+
+  function openQuickProducts(s: SupplierWithProducts) {
+    setProductSheetSupplier(s);
+    setQuickProductIds(s.product_suppliers.map((ps) => ps.product_id));
+    setQuickProductQuery("");
+    setQuickSheetTab("select");
+    setNewProdForm({
+      sku: "",
+      name: "",
+      category_id: categories[0]?.id ?? "",
+      unit: "pcs",
+      cost_price: "0",
+      sell_price: "0",
+      current_stock: "0",
+      min_stock: "5",
+    });
+  }
+
+  async function createAndLinkProduct(e: React.FormEvent) {
+    e.preventDefault();
+    if (!productSheetSupplier) return;
+    setCreatingProduct(true);
+    try {
+      const selectedCat = categories.find((c) => c.id === newProdForm.category_id);
+      const createRes = await fetch("/api/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sku: newProdForm.sku,
+          name: newProdForm.name,
+          category_id: newProdForm.category_id,
+          unit: newProdForm.unit,
+          cost_price: Number(newProdForm.cost_price),
+          sell_price: Number(newProdForm.sell_price),
+          current_stock: Number(newProdForm.current_stock),
+          min_stock: Number(newProdForm.min_stock),
+          icon: selectedCat?.icon ?? "package",
+          color: selectedCat?.color ?? "#0F766E",
+        }),
+      });
+      const createJson = await createRes.json();
+      if (!createRes.ok) {
+        toast.error(createJson.error ?? "Gagal membuat produk baru");
+        return;
+      }
+
+      const createdId = createJson.data?.id as string | undefined;
+      if (!createdId) {
+        toast.error("Produk dibuat tetapi ID tidak ditemukan");
+        return;
+      }
+
+      const nextIds = Array.from(new Set([...quickProductIds, createdId]));
+      const linkRes = await fetch(`/api/suppliers/${productSheetSupplier.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ product_ids: nextIds }),
+      });
+      if (!linkRes.ok) {
+        const linkJson = await linkRes.json();
+        toast.error(
+          linkJson.error ?? "Produk dibuat, tapi gagal ditautkan ke supplier"
+        );
+        return;
+      }
+
+      setQuickProductIds(nextIds);
+      toast.success(
+        `${newProdForm.name} dibuat & ditambahkan ke ${productSheetSupplier.name}`
+      );
+      setNewProdForm({
+        sku: "",
+        name: "",
+        category_id: categories[0]?.id ?? "",
+        unit: "pcs",
+        cost_price: "0",
+        sell_price: "0",
+        current_stock: "0",
+        min_stock: "5",
+      });
+      setQuickSheetTab("select");
+      await loadData();
+    } finally {
+      setCreatingProduct(false);
+    }
+  }
+
+  function toggleQuickProduct(productId: string) {
+    setQuickProductIds((prev) =>
+      prev.includes(productId)
+        ? prev.filter((id) => id !== productId)
+        : [...prev, productId]
+    );
+  }
+
+  async function saveQuickProducts(e: React.FormEvent) {
+    e.preventDefault();
+    if (!productSheetSupplier) return;
+    setSavingProducts(true);
+    try {
+      const res = await fetch(`/api/suppliers/${productSheetSupplier.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ product_ids: quickProductIds }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast.error(json.error ?? "Gagal memperbarui produk pasokan");
+        return;
+      }
+      toast.success(
+        `Produk pasokan untuk ${productSheetSupplier.name} diperbarui`
+      );
+      setProductSheetSupplier(null);
+      loadData();
+    } finally {
+      setSavingProducts(false);
+    }
   }
 
   function toggleDay(day: string) {
@@ -192,6 +341,22 @@ export default function SuppliersPage() {
       .map((d) => d.trim().toLowerCase())
       .filter(Boolean)
   );
+
+  const filteredFormProducts = products.filter((p) => {
+    const q = formProductQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)
+    );
+  });
+
+  const filteredQuickProducts = products.filter((p) => {
+    const q = quickProductQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="space-y-6">
@@ -315,8 +480,8 @@ export default function SuppliersPage() {
               </div>
 
               {/* Linked Products */}
-              <div className="border-t border-slate-100 pt-3">
-                <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 mb-2">
+              <div className="border-t border-slate-100 pt-3 space-y-2.5">
+                <p className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
                   <Package className="h-3 w-3" />
                   Produk yang Dipasok ({s.product_suppliers.length})
                 </p>
@@ -336,6 +501,14 @@ export default function SuppliersPage() {
                     ))}
                   </div>
                 )}
+                <button
+                  type="button"
+                  onClick={() => openQuickProducts(s)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-primary/40 bg-primary-subtle/50 px-3 py-1.5 text-xs font-semibold text-primary transition-colors hover:border-primary hover:bg-primary-subtle"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Tambah Produk Pasok
+                </button>
               </div>
             </Card>
           ))}
@@ -433,11 +606,22 @@ export default function SuppliersPage() {
 
           {/* Product-Supplier Mapping */}
           <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-2.5">
-            <Label className="mb-0">
-              Produk yang Dipasok ({form.product_ids.length} dipilih)
-            </Label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label className="mb-0">
+                Produk yang Dipasok ({form.product_ids.length} dipilih)
+              </Label>
+            </div>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Input
+                placeholder="Cari nama produk atau SKU..."
+                className="h-8 bg-white pl-8 text-xs"
+                value={formProductQuery}
+                onChange={(e) => setFormProductQuery(e.target.value)}
+              />
+            </div>
             <div className="max-h-44 overflow-y-auto grid grid-cols-1 gap-1.5 sm:grid-cols-2 pr-1">
-              {products.map((p) => {
+              {filteredFormProducts.map((p) => {
                 const checked = form.product_ids.includes(p.id);
                 return (
                   <label
@@ -474,6 +658,254 @@ export default function SuppliersPage() {
             </Button>
           </div>
         </form>
+      </BottomSheet>
+
+      {/* Quick Add / Manage Supplied Products Bottom Sheet */}
+      <BottomSheet
+        open={Boolean(productSheetSupplier)}
+        onClose={() => setProductSheetSupplier(null)}
+        title={
+          productSheetSupplier
+            ? `Produk Pasok · ${productSheetSupplier.name}`
+            : "Tambah Produk Pasok"
+        }
+        description="Pilih produk yang sudah ada atau buat produk pasok baru untuk agen ini."
+      >
+        <div className="space-y-4">
+          {/* Mode Tabs */}
+          <div className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-1">
+            <button
+              type="button"
+              onClick={() => setQuickSheetTab("select")}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                quickSheetTab === "select"
+                  ? "bg-primary text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              Pilih dari Katalog ({quickProductIds.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setQuickSheetTab("create")}
+              className={`flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                quickSheetTab === "create"
+                  ? "bg-primary text-white shadow-sm"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Buat Produk Baru
+            </button>
+          </div>
+
+          {quickSheetTab === "select" ? (
+            <form onSubmit={saveQuickProducts} className="space-y-4">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Input
+                  placeholder="Cari nama produk atau SKU..."
+                  className="pl-9"
+                  value={quickProductQuery}
+                  onChange={(e) => setQuickProductQuery(e.target.value)}
+                />
+              </div>
+
+              <div className="max-h-72 overflow-y-auto grid grid-cols-1 gap-2 sm:grid-cols-2 pr-1">
+                {filteredQuickProducts.length === 0 ? (
+                  <p className="col-span-full py-6 text-center text-xs text-slate-400">
+                    Produk tidak ditemukan.
+                  </p>
+                ) : (
+                  filteredQuickProducts.map((p) => {
+                    const checked = quickProductIds.includes(p.id);
+                    return (
+                      <label
+                        key={p.id}
+                        className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs cursor-pointer transition-colors ${
+                          checked
+                            ? "border-primary bg-primary-subtle text-primary font-semibold"
+                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleQuickProduct(p.id)}
+                            className="rounded accent-primary shrink-0"
+                          />
+                          <span className="truncate">{p.name}</span>
+                        </div>
+                        <span className="font-mono text-[10px] text-slate-400 shrink-0">
+                          {p.sku}
+                        </span>
+                      </label>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setProductSheetSupplier(null)}
+                >
+                  Batal
+                </Button>
+                <Button type="submit" disabled={savingProducts}>
+                  {savingProducts ? "Menyimpan..." : "Simpan Produk Pasok"}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={createAndLinkProduct} className="space-y-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="quickProdName">Nama Produk</Label>
+                  <Input
+                    id="quickProdName"
+                    required
+                    placeholder="Contoh: Gas 3kg"
+                    value={newProdForm.name}
+                    onChange={(e) =>
+                      setNewProdForm({ ...newProdForm, name: e.target.value })
+                    }
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="quickProdSku">SKU</Label>
+                  <Input
+                    id="quickProdSku"
+                    required
+                    placeholder="Contoh: WKY-GAS-3KG"
+                    value={newProdForm.sku}
+                    onChange={(e) =>
+                      setNewProdForm({ ...newProdForm, sku: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="quickProdCategory">Kategori</Label>
+                  <select
+                    id="quickProdCategory"
+                    required
+                    value={newProdForm.category_id}
+                    onChange={(e) =>
+                      setNewProdForm({
+                        ...newProdForm,
+                        category_id: e.target.value,
+                      })
+                    }
+                    className="flex h-10 w-full rounded-xl border border-input bg-card px-3 py-2 text-sm text-heading focus:outline-none focus:ring-2 focus:ring-focus"
+                  >
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <Label htmlFor="quickProdUnit">Satuan</Label>
+                  <Input
+                    id="quickProdUnit"
+                    required
+                    placeholder="pcs / tabung / galon / dus"
+                    value={newProdForm.unit}
+                    onChange={(e) =>
+                      setNewProdForm({ ...newProdForm, unit: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div>
+                  <Label htmlFor="quickProdCost">Harga Modal (Rp)</Label>
+                  <Input
+                    id="quickProdCost"
+                    type="number"
+                    min={0}
+                    required
+                    value={newProdForm.cost_price}
+                    onChange={(e) =>
+                      setNewProdForm({
+                        ...newProdForm,
+                        cost_price: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="quickProdSell">Harga Jual (Rp)</Label>
+                  <Input
+                    id="quickProdSell"
+                    type="number"
+                    min={0}
+                    required
+                    value={newProdForm.sell_price}
+                    onChange={(e) =>
+                      setNewProdForm({
+                        ...newProdForm,
+                        sell_price: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="quickProdStock">Stok Awal</Label>
+                  <Input
+                    id="quickProdStock"
+                    type="number"
+                    min={0}
+                    required
+                    value={newProdForm.current_stock}
+                    onChange={(e) =>
+                      setNewProdForm({
+                        ...newProdForm,
+                        current_stock: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="quickProdMin">Stok Min</Label>
+                  <Input
+                    id="quickProdMin"
+                    type="number"
+                    min={0}
+                    required
+                    value={newProdForm.min_stock}
+                    onChange={(e) =>
+                      setNewProdForm({
+                        ...newProdForm,
+                        min_stock: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setQuickSheetTab("select")}
+                >
+                  Kembali
+                </Button>
+                <Button type="submit" disabled={creatingProduct}>
+                  {creatingProduct ? "Menyimpan..." : "Buat & Tautkan Produk"}
+                </Button>
+              </div>
+            </form>
+          )}
+        </div>
       </BottomSheet>
     </div>
   );
