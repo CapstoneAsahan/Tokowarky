@@ -2,12 +2,14 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { AlertTriangle, ArrowRight, PackageCheck } from "lucide-react";
 import { FloatingPillNavbar } from "./floating-pill-navbar";
 import { MinimalistFloatingSidebar } from "./minimalist-floating-sidebar";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ProductColorBadge } from "@/components/ui/product-icon";
 import { Badge, Button } from "@/components/ui/primitives";
+import { apiClient } from "@/lib/api-client";
 import type { ProductDTO, SessionUser } from "@/types";
 
 export function AppShell({
@@ -17,16 +19,26 @@ export function AppShell({
   user: SessionUser;
   children: React.ReactNode;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [lowStock, setLowStock] = useState<ProductDTO[]>([]);
   const [lowStockOpen, setLowStockOpen] = useState(false);
 
+  useEffect(() => {
+    const onUnauthorized = () => {
+      router.replace(`/login?callbackUrl=${encodeURIComponent(pathname || "/")}`);
+    };
+    window.addEventListener("warky:unauthorized", onUnauthorized);
+    return () =>
+      window.removeEventListener("warky:unauthorized", onUnauthorized);
+  }, [router, pathname]);
+
   const loadLowStock = useCallback(async () => {
     try {
-      const res = await fetch("/api/products?lowStockOnly=true", {
-        cache: "no-store",
-      });
-      if (!res.ok) return;
-      const json = await res.json();
+      const { data: json } = await apiClient.get<{ data?: ProductDTO[] }>(
+        "/api/products",
+        { params: { lowStockOnly: "true" } }
+      );
       setLowStock(json.data ?? []);
     } catch {
       // silent background check
@@ -37,9 +49,11 @@ export function AppShell({
     let active = true;
     const refresh = () => {
       if (document.visibilityState !== "visible") return;
-      void fetch("/api/products?lowStockOnly=true", { cache: "no-store" })
-        .then(async (res) => (res.ok ? res.json() : null))
-        .then((json) => {
+      void apiClient
+        .get<{ data?: ProductDTO[] }>("/api/products", {
+          params: { lowStockOnly: "true" },
+        })
+        .then(({ data: json }) => {
           if (active && json) setLowStock(json.data ?? []);
         })
         .catch(() => {

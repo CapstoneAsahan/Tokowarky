@@ -20,6 +20,7 @@ import {
   type SalesChartPoint,
 } from "@/components/charts/sales-area-chart";
 import { formatRupiah, formatDateTimeJakarta, formatNumber } from "@/lib/utils";
+import { apiClient } from "@/lib/api-client";
 
 interface DashboardData {
   summary: {
@@ -81,19 +82,26 @@ export default function DashboardPage() {
 
   async function fetchDashboard() {
     try {
-      const res = await fetch("/api/dashboard", { cache: "no-store" });
-      if (res.ok) {
-        const json = await res.json();
-        setData(json.data);
-        setRefreshKey((key) => key + 1);
-      }
+      const { data: json } = await apiClient.get<{ data: DashboardData }>(
+        "/api/dashboard"
+      );
+      setData(json.data);
+      setRefreshKey((key) => key + 1);
+    } catch {
+      // handled by empty state UI
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    fetchDashboard();
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) void fetchDashboard();
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (loading && !data) {

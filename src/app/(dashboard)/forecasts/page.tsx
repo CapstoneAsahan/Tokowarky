@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { Button, Card, Input, Badge } from "@/components/ui/primitives";
 import { FilterDropdown } from "@/components/ui/filter-dropdown";
+import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 
 interface Forecast {
   id: string;
@@ -101,12 +102,16 @@ export default function ForecastsPage() {
   const requestedAtRef = useRef<number>(0);
 
   const fetchForecasts = useCallback(async () => {
-    const response = await fetch("/api/forecasts", { cache: "no-store" });
-    const result = (await response.json()) as ForecastResponse;
-    if (!response.ok) {
-      throw new Error(result.error ?? "Gagal memuat hasil prediksi stok.");
+    try {
+      const { data: result } = await apiClient.get<ForecastResponse>(
+        "/api/forecasts"
+      );
+      return result;
+    } catch (err) {
+      throw new Error(
+        getApiErrorMessage(err, "Gagal memuat hasil prediksi stok.")
+      );
     }
-    return result;
   }, []);
 
   const loadForecasts = useCallback(async () => {
@@ -132,23 +137,13 @@ export default function ForecastsPage() {
     setDispatching(true);
     setRunError(null);
     try {
-      const response = await fetch("/api/forecasts/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
-      });
-      const result = (await response.json()) as { error?: string };
-      if (!response.ok) {
-        throw new Error(result.error ?? "Gagal memulai prediksi stok.");
-      }
+      await apiClient.post("/api/forecasts/run", {});
       requestedAtRef.current = Date.now();
       setRunPhase("queued");
       toast.success("Prediksi AI dimulai. Hasil akan muncul otomatis.");
     } catch (err) {
       setRunError(
-        err instanceof Error
-          ? err.message
-          : "Terjadi kesalahan saat memulai prediksi."
+        getApiErrorMessage(err, "Gagal memulai prediksi stok.")
       );
     } finally {
       setDispatching(false);
@@ -158,9 +153,9 @@ export default function ForecastsPage() {
   // Check once on mount if a forecast job is already running
   useEffect(() => {
     let active = true;
-    void fetch("/api/forecasts/status", { cache: "no-store" })
-      .then(async (res) => (res.ok ? ((await res.json()) as ForecastStatusResponse) : null))
-      .then((json) => {
+    void apiClient
+      .get<ForecastStatusResponse>("/api/forecasts/status")
+      .then(({ data: json }) => {
         if (!active) return;
         const run = json?.data?.run;
         if (run && (run.status === "queued" || run.status === "in_progress")) {
@@ -183,9 +178,9 @@ export default function ForecastsPage() {
     const pollStatus = async () => {
       if (!active || document.visibilityState !== "visible") return;
       try {
-        const res = await fetch("/api/forecasts/status", { cache: "no-store" });
-        if (!res.ok) return;
-        const json = (await res.json()) as ForecastStatusResponse;
+        const { data: json } = await apiClient.get<ForecastStatusResponse>(
+          "/api/forecasts/status"
+        );
         const run = json.data?.run;
         if (!active || !run) return;
 

@@ -18,6 +18,7 @@ import { Card, Button, Badge, Input, Label } from "@/components/ui/primitives";
 import { ProductColorBadge } from "@/components/ui/product-icon";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { formatRupiah, formatDateTimeJakarta } from "@/lib/utils";
+import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import type { ProductDTO, CategoryDTO, CartItem } from "@/types";
 
 interface CompletedReceipt {
@@ -62,24 +63,26 @@ export default function PosPage() {
   const loadData = useCallback(async () => {
     try {
       const [prodRes, catRes] = await Promise.all([
-        fetch("/api/products", { cache: "no-store" }),
-        fetch("/api/categories", { cache: "no-store" }),
+        apiClient.get<{ data?: ProductDTO[] }>("/api/products"),
+        apiClient.get<{ data?: CategoryDTO[] }>("/api/categories"),
       ]);
-      if (prodRes.ok) {
-        const j = await prodRes.json();
-        setProducts(j.data ?? []);
-      }
-      if (catRes.ok) {
-        const j = await catRes.json();
-        setCategories(j.data ?? []);
-      }
+      setProducts(prodRes.data.data ?? []);
+      setCategories(catRes.data.data ?? []);
+    } catch {
+      toast.error("Gagal memuat katalog produk.");
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadData();
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) void loadData();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadData]);
 
   const filteredProducts = useMemo(() => {
@@ -179,30 +182,23 @@ export default function PosPage() {
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/transactions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const { data: json } = await apiClient.post<{ data: CompletedReceipt }>(
+        "/api/transactions",
+        {
           source,
           payment_method: paymentMethod,
           cash_received:
             paymentMethod === "CASH" ? Number(cashReceived) : undefined,
-          payment_confirmed: paymentMethod === "QRIS" ? qrisConfirmed : undefined,
+          payment_confirmed:
+            paymentMethod === "QRIS" ? qrisConfirmed : undefined,
           idempotency_key: idempotencyKey.current,
           note: note.trim() || undefined,
           items: cart.map((c) => ({
             product_id: c.product.id,
             qty: c.qty,
           })),
-        }),
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        toast.error(json.error ?? "Transaksi gagal diproses");
-        await loadData();
-        return;
-      }
+        }
+      );
 
       setReceipt(json.data);
       setCart([]);
@@ -210,8 +206,9 @@ export default function PosPage() {
       toast.success(`Transaksi ${json.data.code} berhasil dicatat!`);
       window.dispatchEvent(new Event("warky:stock-updated"));
       await loadData();
-    } catch {
-      toast.error("Koneksi gagal saat menyimpan transaksi.");
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Transaksi gagal diproses"));
+      await loadData();
     } finally {
       setSubmitting(false);
     }

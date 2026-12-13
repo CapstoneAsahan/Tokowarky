@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 import { Card, Button, Badge, Input, Label } from "@/components/ui/primitives";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import type { CategoryDTO, ProductDTO } from "@/types";
 
 interface SupplierWithProducts {
@@ -84,31 +85,30 @@ export default function SuppliersPage() {
   const loadData = useCallback(async () => {
     try {
       const [sRes, pRes, cRes] = await Promise.all([
-        fetch(`/api/suppliers?includeInactive=${showInactive}`, {
-          cache: "no-store",
+        apiClient.get<{ data?: SupplierWithProducts[] }>("/api/suppliers", {
+          params: { includeInactive: String(showInactive) },
         }),
-        fetch("/api/products", { cache: "no-store" }),
-        fetch("/api/categories", { cache: "no-store" }),
+        apiClient.get<{ data?: ProductDTO[] }>("/api/products"),
+        apiClient.get<{ data?: CategoryDTO[] }>("/api/categories"),
       ]);
-      if (sRes.ok) {
-        const j = await sRes.json();
-        setSuppliers(j.data ?? []);
-      }
-      if (pRes.ok) {
-        const j = await pRes.json();
-        setProducts(j.data ?? []);
-      }
-      if (cRes.ok) {
-        const j = await cRes.json();
-        setCategories(j.data ?? []);
-      }
+      setSuppliers(sRes.data.data ?? []);
+      setProducts(pRes.data.data ?? []);
+      setCategories(cRes.data.data ?? []);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal memuat data supplier"));
     } finally {
       setLoading(false);
     }
   }, [showInactive]);
 
   useEffect(() => {
-    loadData();
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) void loadData();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadData]);
 
   function openCreate() {
@@ -162,47 +162,31 @@ export default function SuppliersPage() {
     setCreatingProduct(true);
     try {
       const selectedCat = categories.find((c) => c.id === newProdForm.category_id);
-      const createRes = await fetch("/api/products", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sku: newProdForm.sku,
-          name: newProdForm.name,
-          category_id: newProdForm.category_id,
-          unit: newProdForm.unit,
-          cost_price: Number(newProdForm.cost_price),
-          sell_price: Number(newProdForm.sell_price),
-          current_stock: Number(newProdForm.current_stock),
-          min_stock: Number(newProdForm.min_stock),
-          icon: selectedCat?.icon ?? "package",
-          color: selectedCat?.color ?? "#0F766E",
-        }),
+      const { data: createJson } = await apiClient.post<{
+        data?: { id?: string };
+      }>("/api/products", {
+        sku: newProdForm.sku,
+        name: newProdForm.name,
+        category_id: newProdForm.category_id,
+        unit: newProdForm.unit,
+        cost_price: Number(newProdForm.cost_price),
+        sell_price: Number(newProdForm.sell_price),
+        current_stock: Number(newProdForm.current_stock),
+        min_stock: Number(newProdForm.min_stock),
+        icon: selectedCat?.icon ?? "package",
+        color: selectedCat?.color ?? "#0F766E",
       });
-      const createJson = await createRes.json();
-      if (!createRes.ok) {
-        toast.error(createJson.error ?? "Gagal membuat produk baru");
-        return;
-      }
 
-      const createdId = createJson.data?.id as string | undefined;
+      const createdId = createJson.data?.id;
       if (!createdId) {
         toast.error("Produk dibuat tetapi ID tidak ditemukan");
         return;
       }
 
       const nextIds = Array.from(new Set([...quickProductIds, createdId]));
-      const linkRes = await fetch(`/api/suppliers/${productSheetSupplier.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ product_ids: nextIds }),
+      await apiClient.patch(`/api/suppliers/${productSheetSupplier.id}`, {
+        product_ids: nextIds,
       });
-      if (!linkRes.ok) {
-        const linkJson = await linkRes.json();
-        toast.error(
-          linkJson.error ?? "Produk dibuat, tapi gagal ditautkan ke supplier"
-        );
-        return;
-      }
 
       setQuickProductIds(nextIds);
       toast.success(
@@ -220,6 +204,8 @@ export default function SuppliersPage() {
       });
       setQuickSheetTab("select");
       await loadData();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal membuat atau menautkan produk"));
     } finally {
       setCreatingProduct(false);
     }
@@ -238,21 +224,16 @@ export default function SuppliersPage() {
     if (!productSheetSupplier) return;
     setSavingProducts(true);
     try {
-      const res = await fetch(`/api/suppliers/${productSheetSupplier.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ product_ids: quickProductIds }),
+      await apiClient.patch(`/api/suppliers/${productSheetSupplier.id}`, {
+        product_ids: quickProductIds,
       });
-      const json = await res.json();
-      if (!res.ok) {
-        toast.error(json.error ?? "Gagal memperbarui produk pasokan");
-        return;
-      }
       toast.success(
         `Produk pasokan untuk ${productSheetSupplier.name} diperbarui`
       );
       setProductSheetSupplier(null);
       loadData();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal memperbarui produk pasokan"));
     } finally {
       setSavingProducts(false);
     }
@@ -286,25 +267,19 @@ export default function SuppliersPage() {
     setSaving(true);
     try {
       const url = editing ? `/api/suppliers/${editing.id}` : "/api/suppliers";
-      const method = editing ? "PATCH" : "POST";
+      const payload = {
+        name: form.name,
+        contact: form.contact || null,
+        lead_time_days: Number(form.lead_time_days),
+        delivery_days: form.delivery_days || null,
+        notes: form.notes || null,
+        product_ids: form.product_ids,
+      };
 
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: form.name,
-          contact: form.contact || null,
-          lead_time_days: Number(form.lead_time_days),
-          delivery_days: form.delivery_days || null,
-          notes: form.notes || null,
-          product_ids: form.product_ids,
-        }),
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        toast.error(json.error ?? "Gagal menyimpan supplier");
-        return;
+      if (editing) {
+        await apiClient.patch(url, payload);
+      } else {
+        await apiClient.post(url, payload);
       }
 
       toast.success(
@@ -314,24 +289,26 @@ export default function SuppliersPage() {
       );
       setSheetOpen(false);
       loadData();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal menyimpan supplier"));
     } finally {
       setSaving(false);
     }
   }
 
   async function toggleActive(s: SupplierWithProducts) {
-    const res = await fetch(`/api/suppliers/${s.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ is_active: !s.is_active }),
-    });
-    if (res.ok) {
+    try {
+      await apiClient.patch(`/api/suppliers/${s.id}`, {
+        is_active: !s.is_active,
+      });
       toast.success(
         s.is_active
           ? `${s.name} dinonaktifkan`
           : `${s.name} diaktifkan kembali`
       );
       loadData();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal mengubah status supplier"));
     }
   }
 

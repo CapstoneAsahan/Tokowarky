@@ -21,6 +21,7 @@ import {
   formatNumber,
   formatRupiah,
 } from "@/lib/utils";
+import { apiClient } from "@/lib/api-client";
 
 interface AuditRecord {
   id: string;
@@ -598,25 +599,31 @@ export default function AuditPage() {
 
   const loadLogs = useCallback(async () => {
     try {
-      const params = new URLSearchParams();
-      if (entityFilter) params.set("entity", entityFilter);
-      const res = await fetch(`/api/audit?${params.toString()}`, {
-        cache: "no-store",
+      const { data: json } = await apiClient.get<{
+        data?: AuditRecord[];
+        lookup?: AuditLookup;
+      }>("/api/audit", {
+        params: entityFilter ? { entity: entityFilter } : undefined,
       });
-      if (res.ok) {
-        const json = await res.json();
-        setLogs(json.data ?? []);
-        if (json.lookup) {
-          setLookup(json.lookup);
-        }
+      setLogs(json.data ?? []);
+      if (json.lookup) {
+        setLookup(json.lookup);
       }
+    } catch {
+      // keep existing logs on network error
     } finally {
       setLoading(false);
     }
   }, [entityFilter]);
 
   useEffect(() => {
-    loadLogs();
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) void loadLogs();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadLogs]);
 
   function openDetail(log: AuditRecord) {

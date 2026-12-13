@@ -17,6 +17,11 @@ import { toast } from "sonner";
 import { Card, Button, Badge, Input, Label } from "@/components/ui/primitives";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { formatDateTimeJakarta } from "@/lib/utils";
+import {
+  apiClient,
+  getApiErrorData,
+  getApiErrorMessage,
+} from "@/lib/api-client";
 
 interface UserRecord {
   id: string;
@@ -57,58 +62,55 @@ export default function SettingsPage() {
 
   const loadUsers = useCallback(async () => {
     try {
-      const res = await fetch("/api/users", { cache: "no-store" });
-      if (res.ok) {
-        const json = await res.json();
-        setUsers(json.data ?? []);
-      }
+      const { data: json } = await apiClient.get<{ data?: UserRecord[] }>(
+        "/api/users"
+      );
+      setUsers(json.data ?? []);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal memuat daftar pengguna"));
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    loadUsers();
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) void loadUsers();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadUsers]);
 
   async function createUser(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await fetch("/api/users", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        toast.error(json.error ?? "Gagal menambahkan pengguna");
-        return;
-      }
+      await apiClient.post("/api/users", form);
       toast.success(`Akun ${form.username} berhasil dibuat.`);
       setUserSheetOpen(false);
       setForm({ name: "", username: "", password: "", role: "cashier" });
       loadUsers();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal menambahkan pengguna"));
     } finally {
       setSaving(false);
     }
   }
 
   async function toggleActive(u: UserRecord) {
-    const res = await fetch(`/api/users/${u.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ is_active: !u.is_active }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      toast.error(json.error ?? "Gagal mengubah status akun");
-      return;
+    try {
+      await apiClient.patch(`/api/users/${u.id}`, {
+        is_active: !u.is_active,
+      });
+      toast.success(
+        `Akun ${u.username} ${!u.is_active ? "diaktifkan" : "dinonaktifkan"}.`
+      );
+      loadUsers();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal mengubah status akun"));
     }
-    toast.success(
-      `Akun ${u.username} ${!u.is_active ? "diaktifkan" : "dinonaktifkan"}.`
-    );
-    loadUsers();
   }
 
   function downloadBackup() {
@@ -147,17 +149,10 @@ export default function SettingsPage() {
     }
     setRestoring(true);
     try {
-      const res = await fetch("/api/backup/restore", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dryRun, backup: backupPayload }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        if (json.data) setRestoreResult(json.data);
-        toast.error(json.error ?? "Validasi / pemulihan gagal.");
-        return;
-      }
+      const { data: json } = await apiClient.post<{ data: RestoreResult }>(
+        "/api/backup/restore",
+        { dryRun, backup: backupPayload }
+      );
       setRestoreResult(json.data);
       toast.success(
         dryRun
@@ -167,6 +162,10 @@ export default function SettingsPage() {
       if (!dryRun) {
         window.dispatchEvent(new Event("warky:stock-updated"));
       }
+    } catch (err) {
+      const errData = getApiErrorData<RestoreResult>(err);
+      if (errData) setRestoreResult(errData);
+      toast.error(getApiErrorMessage(err, "Validasi / pemulihan gagal."));
     } finally {
       setRestoring(false);
     }

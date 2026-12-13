@@ -16,6 +16,7 @@ import { Card, Button, Label, Badge } from "@/components/ui/primitives";
 import { DatePicker } from "@/components/ui/date-picker";
 import { FilterDropdown } from "@/components/ui/filter-dropdown";
 import { formatRupiah, formatNumber } from "@/lib/utils";
+import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 
 interface ReportData {
   summary: {
@@ -68,25 +69,31 @@ export default function ReportsPage() {
     prefix: string;
   }) => {
     try {
-      const params = new URLSearchParams();
-      if (filters.startDate) params.set("startDate", filters.startDate);
-      if (filters.endDate) params.set("endDate", filters.endDate);
-      if (filters.prefix !== "ALL") params.set("prefix", filters.prefix);
+      const params: Record<string, string> = {};
+      if (filters.startDate) params.startDate = filters.startDate;
+      if (filters.endDate) params.endDate = filters.endDate;
+      if (filters.prefix !== "ALL") params.prefix = filters.prefix;
 
-      const res = await fetch(`/api/reports?${params.toString()}`, {
-        cache: "no-store",
-      });
-      if (res.ok) {
-        const json = await res.json();
-        setData(json.data);
-      }
+      const { data: json } = await apiClient.get<{ data: ReportData }>(
+        "/api/reports",
+        { params }
+      );
+      setData(json.data);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal memuat laporan"));
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadReport(appliedFilters);
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) void loadReport(appliedFilters);
+    });
+    return () => {
+      active = false;
+    };
   }, [appliedFilters, loadReport]);
 
   function applyFilters() {

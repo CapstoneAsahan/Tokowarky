@@ -19,6 +19,7 @@ import { Card, Button, Badge, Input, Label } from "@/components/ui/primitives";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { FilterDropdown } from "@/components/ui/filter-dropdown";
 import { formatRupiah, formatDateTimeJakarta } from "@/lib/utils";
+import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import { useSession } from "next-auth/react";
 
 interface TxRecord {
@@ -63,29 +64,36 @@ export default function TransactionsPage() {
 
   const loadTx = useCallback(async () => {
     try {
-      const params = new URLSearchParams();
-      params.set("limit", "100");
-      params.set("page", String(page));
-      if (q.trim()) params.set("q", q.trim());
-      if (statusFilter) params.set("status", statusFilter);
-      if (typeFilter) params.set("type", typeFilter);
-      if (paymentFilter) params.set("paymentMethod", paymentFilter);
+      const params: Record<string, string> = {
+        limit: "100",
+        page: String(page),
+      };
+      if (q.trim()) params.q = q.trim();
+      if (statusFilter) params.status = statusFilter;
+      if (typeFilter) params.type = typeFilter;
+      if (paymentFilter) params.paymentMethod = paymentFilter;
 
-      const res = await fetch(`/api/transactions?${params.toString()}`, {
-        cache: "no-store",
-      });
-      if (res.ok) {
-        const json = await res.json();
-        setTransactions(json.data ?? []);
-        setTotalPages(json.pagination?.totalPages ?? 1);
-      }
+      const { data: json } = await apiClient.get<{
+        data?: TxRecord[];
+        pagination?: { totalPages?: number };
+      }>("/api/transactions", { params });
+      setTransactions(json.data ?? []);
+      setTotalPages(json.pagination?.totalPages ?? 1);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal memuat riwayat transaksi"));
     } finally {
       setLoading(false);
     }
   }, [q, statusFilter, typeFilter, paymentFilter, page]);
 
   useEffect(() => {
-    loadTx();
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) void loadTx();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadTx]);
 
   async function handleVoid() {
@@ -97,22 +105,18 @@ export default function TransactionsPage() {
 
     setVoiding(true);
     try {
-      const res = await fetch(`/api/transactions/${selectedTx.id}/void`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason: voidReason.trim() }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        toast.error(json.error ?? "Gagal membatalkan transaksi");
-        return;
-      }
+      const { data: json } = await apiClient.post<{ data: TxRecord }>(
+        `/api/transactions/${selectedTx.id}/void`,
+        { reason: voidReason.trim() }
+      );
 
       toast.success("Transaksi dibatalkan (void) & stok otomatis dikembalikan.");
       window.dispatchEvent(new Event("warky:stock-updated"));
       setSelectedTx(json.data);
       setVoidReason("");
       loadTx();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal membatalkan transaksi"));
     } finally {
       setVoiding(false);
     }

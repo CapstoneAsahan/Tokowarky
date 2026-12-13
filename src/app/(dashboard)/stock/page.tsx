@@ -15,6 +15,7 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ProductColorBadge } from "@/components/ui/product-icon";
 import { ProductCombobox } from "@/components/ui/product-combobox";
 import { formatDateTimeJakarta, formatRupiah } from "@/lib/utils";
+import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 import type { ProductDTO, SupplierDTO } from "@/types";
 
 interface MovementRecord {
@@ -51,33 +52,31 @@ export default function StockPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const params = new URLSearchParams();
-      if (typeFilter) params.set("type", typeFilter);
-
       const [pRes, sRes, mRes] = await Promise.all([
-        fetch("/api/products", { cache: "no-store" }),
-        fetch("/api/suppliers", { cache: "no-store" }),
-        fetch(`/api/stock/movements?${params.toString()}`, { cache: "no-store" }),
+        apiClient.get<{ data?: ProductDTO[] }>("/api/products"),
+        apiClient.get<{ data?: SupplierDTO[] }>("/api/suppliers"),
+        apiClient.get<{ data?: MovementRecord[] }>("/api/stock/movements", {
+          params: typeFilter ? { type: typeFilter } : undefined,
+        }),
       ]);
-      if (pRes.ok) {
-        const j = await pRes.json();
-        setProducts(j.data ?? []);
-      }
-      if (sRes.ok) {
-        const j = await sRes.json();
-        setSuppliers(j.data ?? []);
-      }
-      if (mRes.ok) {
-        const j = await mRes.json();
-        setMovements(j.data ?? []);
-      }
+      setProducts(pRes.data.data ?? []);
+      setSuppliers(sRes.data.data ?? []);
+      setMovements(mRes.data.data ?? []);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal memuat data mutasi stok"));
     } finally {
       setLoading(false);
     }
   }, [typeFilter]);
 
   useEffect(() => {
-    loadData();
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) void loadData();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadData]);
 
   function openStockIn() {
@@ -113,28 +112,21 @@ export default function StockPage() {
     if (stockInItems.length === 0) return;
     setSaving(true);
     try {
-      const res = await fetch("/api/stock/in", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          supplier_id: supplierId || null,
-          note: stockInNote.trim() || undefined,
-          items: stockInItems.map((i) => ({
-            product_id: i.product_id,
-            qty: Number(i.qty),
-            cost_price: Number(i.cost_price),
-          })),
-        }),
+      await apiClient.post("/api/stock/in", {
+        supplier_id: supplierId || null,
+        note: stockInNote.trim() || undefined,
+        items: stockInItems.map((i) => ({
+          product_id: i.product_id,
+          qty: Number(i.qty),
+          cost_price: Number(i.cost_price),
+        })),
       });
-      const json = await res.json();
-      if (!res.ok) {
-        toast.error(json.error ?? "Gagal mencatat barang masuk");
-        return;
-      }
       toast.success("Barang masuk (kulakan) berhasil dicatat!");
       window.dispatchEvent(new Event("warky:stock-updated"));
       setStockInOpen(false);
       loadData();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal mencatat barang masuk"));
     } finally {
       setSaving(false);
     }
@@ -144,24 +136,17 @@ export default function StockPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await fetch("/api/stock/opname", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          product_id: opnameProductId,
-          physical_stock: Number(physicalStock),
-          reason: opnameReason.trim(),
-        }),
+      await apiClient.post("/api/stock/opname", {
+        product_id: opnameProductId,
+        physical_stock: Number(physicalStock),
+        reason: opnameReason.trim(),
       });
-      const json = await res.json();
-      if (!res.ok) {
-        toast.error(json.error ?? "Gagal menyimpan opname stok");
-        return;
-      }
       toast.success("Opname stok tersimpan & tercatat di Audit Trail.");
       window.dispatchEvent(new Event("warky:stock-updated"));
       setOpnameOpen(false);
       loadData();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal menyimpan opname stok"));
     } finally {
       setSaving(false);
     }

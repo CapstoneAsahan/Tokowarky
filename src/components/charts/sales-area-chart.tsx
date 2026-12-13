@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isCancel } from "axios";
 import {
   Area,
   AreaChart,
@@ -13,6 +14,7 @@ import {
   type TooltipProps,
 } from "recharts";
 import { Button, Card } from "@/components/ui/primitives";
+import { apiClient } from "@/lib/api-client";
 import { formatRupiah } from "@/lib/utils";
 import {
   formatSalesChartAxisBucket,
@@ -193,17 +195,17 @@ export function SalesAreaChart({
     setLoading(true);
     setError(false);
     try {
-      const params = new URLSearchParams({
-        granularity,
-        period,
-        chartOnly: "true",
-      });
-      const response = await fetch(`/api/dashboard?${params.toString()}`, {
-        cache: "no-store",
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error("Gagal memuat grafik penjualan");
-      const json = (await response.json()) as ChartResponse;
+      const { data: json } = await apiClient.get<ChartResponse>(
+        "/api/dashboard",
+        {
+          params: {
+            granularity,
+            period,
+            chartOnly: "true",
+          },
+          signal: controller.signal,
+        }
+      );
       if (
         !isValidChartPayload(json.data, granularity, period) ||
         controller.signal.aborted ||
@@ -219,7 +221,10 @@ export function SalesAreaChart({
         meta: json.data.salesChartMeta,
       });
     } catch (requestError) {
-      if (requestError instanceof Error && requestError.name === "AbortError") {
+      if (
+        isCancel(requestError) ||
+        (requestError instanceof Error && requestError.name === "AbortError")
+      ) {
         return;
       }
       if (requestId === requestIdentity.current) setError(true);

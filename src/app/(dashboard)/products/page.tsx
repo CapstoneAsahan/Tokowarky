@@ -27,6 +27,11 @@ import {
   CONTRAST_COLORS,
 } from "@/components/ui/product-icon";
 import { formatRupiah } from "@/lib/utils";
+import {
+  apiClient,
+  getApiErrorMessage,
+  getApiErrorStatus,
+} from "@/lib/api-client";
 import type { ProductDTO, CategoryDTO } from "@/types";
 
 const PRODUCT_SUGGESTION_LIMIT = 5;
@@ -98,26 +103,28 @@ export default function ProductsPage() {
   const loadData = useCallback(async () => {
     try {
       const [pRes, cRes] = await Promise.all([
-        fetch(`/api/products?includeArchived=${showArchived}`, {
-          cache: "no-store",
+        apiClient.get<{ data?: ProductDTO[] }>("/api/products", {
+          params: { includeArchived: String(showArchived) },
         }),
-        fetch("/api/categories", { cache: "no-store" }),
+        apiClient.get<{ data?: CategoryDTO[] }>("/api/categories"),
       ]);
-      if (pRes.ok) {
-        const j = await pRes.json();
-        setProducts(j.data ?? []);
-      }
-      if (cRes.ok) {
-        const j = await cRes.json();
-        setCategories(j.data ?? []);
-      }
+      setProducts(pRes.data.data ?? []);
+      setCategories(cRes.data.data ?? []);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal memuat data barang"));
     } finally {
       setLoading(false);
     }
   }, [showArchived]);
 
   useEffect(() => {
-    loadData();
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) void loadData();
+    });
+    return () => {
+      active = false;
+    };
   }, [loadData]);
 
   const filteredProducts = products.filter((p) => {
@@ -204,17 +211,20 @@ export default function ProductsPage() {
       const fd = new FormData();
       fd.append("file", new File([blob], "product.webp", { type: "image/webp" }));
 
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const json = await res.json();
-      if (!res.ok) {
-        toast.error(json.error ?? "Gagal mengunggah gambar");
-        return;
-      }
+      const { data: json } = await apiClient.post<{ url: string }>(
+        "/api/upload",
+        fd
+      );
 
       setForm((prev) => ({ ...prev, image_url: json.url }));
       toast.success("Foto produk berhasil diunggah!");
-    } catch {
-      toast.error("Gagal memproses gambar. Pastikan format JPG/PNG/WebP.");
+    } catch (err) {
+      toast.error(
+        getApiErrorMessage(
+          err,
+          "Gagal memproses gambar. Pastikan format JPG/PNG/WebP."
+        )
+      );
     } finally {
       setUploadingImage(false);
     }
@@ -227,32 +237,28 @@ export default function ProductsPage() {
       const url = editingProduct
         ? `/api/products/${editingProduct.id}`
         : "/api/products";
-      const method = editingProduct ? "PATCH" : "POST";
+      const payload = {
+        sku: form.sku,
+        name: form.name,
+        category_id: form.category_id,
+        unit: form.unit,
+        variant: form.variant || null,
+        cost_price: Number(form.cost_price),
+        sell_price: Number(form.sell_price),
+        current_stock: editingProduct ? undefined : Number(form.current_stock),
+        min_stock: Number(form.min_stock),
+        icon: form.icon,
+        color: form.color,
+        image_url: form.image_url.trim() || null,
+      };
 
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sku: form.sku,
-          name: form.name,
-          category_id: form.category_id,
-          unit: form.unit,
-          variant: form.variant || null,
-          cost_price: Number(form.cost_price),
-          sell_price: Number(form.sell_price),
-          current_stock: editingProduct ? undefined : Number(form.current_stock),
-          min_stock: Number(form.min_stock),
-          icon: form.icon,
-          color: form.color,
-          image_url: form.image_url.trim() || null,
-        }),
-      });
-
-      const json = await res.json();
-      if (!res.ok) {
-        toast.error(json.error ?? "Gagal menyimpan barang");
-        return;
-      }
+      const { data: json } = editingProduct
+        ? await apiClient.patch<{
+            forecastTrigger?: { status?: string; error?: string };
+          }>(url, payload)
+        : await apiClient.post<{
+            forecastTrigger?: { status?: string; error?: string };
+          }>(url, payload);
 
       if (editingProduct) {
         toast.success("Data barang berhasil diperbarui");
@@ -269,31 +275,32 @@ export default function ProductsPage() {
       }
       setProductSheetOpen(false);
       loadData();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal menyimpan barang"));
     } finally {
       setSaving(false);
     }
   }
 
   async function handleArchiveOrDelete(p: ProductDTO) {
-    const res = await fetch(`/api/products/${p.id}`, { method: "DELETE" });
-    const json = await res.json();
-    if (!res.ok) {
-      toast.error(json.error ?? "Gagal memproses");
-      return;
+    try {
+      const { data: json } = await apiClient.delete<{ message?: string }>(
+        `/api/products/${p.id}`
+      );
+      toast.success(json.message ?? "Berhasil diarsipkan");
+      loadData();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal memproses"));
     }
-    toast.success(json.message ?? "Berhasil diarsipkan");
-    loadData();
   }
 
   async function handleRestore(p: ProductDTO) {
-    const res = await fetch(`/api/products/${p.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ is_archived: false }),
-    });
-    if (res.ok) {
+    try {
+      await apiClient.patch(`/api/products/${p.id}`, { is_archived: false });
       toast.success(`${p.name} diaktifkan kembali`);
       loadData();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal mengaktifkan barang"));
     }
   }
 
@@ -304,22 +311,18 @@ export default function ProductsPage() {
       const url = editingCat
         ? `/api/categories/${editingCat.id}`
         : "/api/categories";
-      const method = editingCat ? "PATCH" : "POST";
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(catForm),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        toast.error(json.error ?? "Gagal menyimpan kategori");
-        return;
+      if (editingCat) {
+        await apiClient.patch(url, catForm);
+      } else {
+        await apiClient.post(url, catForm);
       }
       toast.success(
         editingCat ? "Kategori diperbarui" : "Kategori baru ditambahkan"
       );
       setCatSheetOpen(false);
       loadData();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, "Gagal menyimpan kategori"));
     } finally {
       setSaving(false);
     }
@@ -425,18 +428,9 @@ export default function ProductsPage() {
     setImportUncertain(false);
     setImportResult(null);
     try {
-      const res = await fetch("/api/products/import", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rows: csvRows }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        setImportRequestError(json.error ?? "Permintaan import gagal.");
-        setImportUncertain(res.status >= 500);
-        if (res.status >= 500) loadData();
-        return;
-      }
+      const { data: json } = await apiClient.post<{
+        data?: { created?: number; skipped?: number; errors?: string[] };
+      }>("/api/products/import", { rows: csvRows });
       const created = Number(json.data?.created ?? 0);
       const skipped = Number(json.data?.skipped ?? 0);
       const errors = Array.isArray(json.data?.errors) ? json.data.errors : [];
@@ -451,10 +445,14 @@ export default function ProductsPage() {
       if (created === 0) toast.warning("Tidak ada produk yang ditambahkan.");
       else if (skipped > 0) toast.warning(`Import selesai sebagian: ${created} ditambahkan, ${skipped} dilewati.`);
       else toast.success(`${created} produk berhasil ditambahkan.`);
-    } catch {
-      setImportRequestError("Koneksi terputus saat mengimpor.");
-      setImportUncertain(true);
-      loadData();
+    } catch (err) {
+      const status = getApiErrorStatus(err);
+      setImportRequestError(
+        getApiErrorMessage(err, "Koneksi terputus saat mengimpor.")
+      );
+      const uncertain = status === undefined || status >= 500;
+      setImportUncertain(uncertain);
+      if (uncertain) loadData();
     } finally {
       setImporting(false);
     }
