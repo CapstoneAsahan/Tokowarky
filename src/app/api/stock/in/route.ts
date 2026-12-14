@@ -42,99 +42,106 @@ export async function POST(request: NextRequest) {
       if (sup) supplierName = sup.name;
     }
 
-    const result = await prisma.$transaction(async (tx) => {
-      let grandTotal = 0;
-      const lineItems: Array<{
-        product_id: string;
-        qty: number;
-        cost_price: number;
-        subtotal: number;
-      }> = [];
-
-      for (const item of items) {
-        const product = await tx.products.findUnique({
-          where: { id: item.product_id },
+    const result = await prisma.$transaction(
+      async (tx) => {
+        const productIds = Array.from(new Set(items.map((i) => i.product_id)));
+        const products = await tx.products.findMany({
+          where: { id: { in: productIds } },
         });
-        if (!product) {
-          throw new Error("NOT_FOUND:Produk tidak ditemukan.");
+        const productMap = new Map(products.map((p) => [p.id, p]));
+
+        let grandTotal = 0;
+        const lineItems: Array<{
+          product_id: string;
+          qty: number;
+          cost_price: number;
+          subtotal: number;
+        }> = [];
+
+        for (const item of items) {
+          const product = productMap.get(item.product_id);
+          if (!product) {
+            throw new Error("NOT_FOUND:Produk tidak ditemukan.");
+          }
+
+          const subtotal = item.cost_price * item.qty;
+          grandTotal += subtotal;
+
+          await tx.products.update({
+            where: { id: product.id },
+            data: {
+              current_stock: { increment: item.qty },
+              cost_price: item.cost_price > 0 ? item.cost_price : product.cost_price,
+            },
+          });
+
+          lineItems.push({
+            product_id: product.id,
+            qty: item.qty,
+            cost_price: item.cost_price,
+            subtotal,
+          });
         }
 
-        const subtotal = item.cost_price * item.qty;
-        grandTotal += subtotal;
+        const code = generateTransactionCode("PURCH");
 
-        await tx.products.update({
-          where: { id: product.id },
+        const transaction = await tx.transactions.create({
           data: {
-            current_stock: { increment: item.qty },
-            cost_price: item.cost_price > 0 ? item.cost_price : product.cost_price,
-          },
-        });
-
-        lineItems.push({
-          product_id: product.id,
-          qty: item.qty,
-          cost_price: item.cost_price,
-          subtotal,
-        });
-      }
-
-      const code = generateTransactionCode("PURCH");
-
-      const transaction = await tx.transactions.create({
-        data: {
-          code,
-          type: "purchase",
-          source: "walk-in",
-          payment_method,
-          status: "completed",
-          cashier_id: user.id,
-          total: grandTotal,
-        },
-      });
-
-      await tx.transaction_items.createMany({
-        data: lineItems.map((li) => ({
-          transaction_id: transaction.id,
-          product_id: li.product_id,
-          qty: li.qty,
-          unit_price: li.cost_price,
-          cost_price: li.cost_price,
-          subtotal: li.subtotal,
-        })),
-      });
-
-      await tx.stock_movements.createMany({
-        data: lineItems.map((li) => ({
-          product_id: li.product_id,
-          type: "purchase",
-          qty_delta: li.qty,
-          reference_id: transaction.id,
-          reason: note
-            ? `Kulakan dari ${supplierName}: ${note}`
-            : `Kulakan dari ${supplierName}`,
-          user_id: user.id,
-        })),
-      });
-
-      await recordAuditLog(
-        {
-          userId: user.id,
-          action: "STOCK_IN_PURCHASE",
-          entity: "transactions",
-          entityId: transaction.id,
-          afterJson: {
             code,
-            supplier: supplierName,
+            type: "purchase",
+            source: "walk-in",
+            payment_method,
+            status: "completed",
+            cashier_id: user.id,
             total: grandTotal,
-            items: lineItems,
           },
-          metadata: note ? { note } : undefined,
-        },
-        tx
-      );
+        });
 
-      return transaction;
-    });
+        await tx.transaction_items.createMany({
+          data: lineItems.map((li) => ({
+            transaction_id: transaction.id,
+            product_id: li.product_id,
+            qty: li.qty,
+            unit_price: li.cost_price,
+            cost_price: li.cost_price,
+            subtotal: li.subtotal,
+          })),
+        });
+
+        await tx.stock_movements.createMany({
+          data: lineItems.map((li) => ({
+            product_id: li.product_id,
+            type: "purchase",
+            qty_delta: li.qty,
+            reference_id: transaction.id,
+            reason: note
+              ? `Kulakan dari ${supplierName}: ${note}`
+              : `Kulakan dari ${supplierName}`,
+            user_id: user.id,
+          })),
+        });
+
+        await recordAuditLog(
+          {
+            userId: user.id,
+            action: "STOCK_IN_PURCHASE",
+            entity: "transactions",
+            entityId: transaction.id,
+            afterJson: {
+              code,
+              supplier: supplierName,
+              total: grandTotal,
+              items: lineItems,
+            },
+            metadata: note ? { note } : undefined,
+          },
+          tx
+        );
+
+        return transaction;
+      },
+      { maxWait: 10000, timeout: 20000 }
+    );
 
     return NextResponse.json(
       { data: result, message: "Barang masuk (kulakan) berhasil dicatat." },

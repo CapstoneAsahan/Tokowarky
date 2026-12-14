@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
       );
 
       return { product: updatedProduct, movement, delta };
-    });
+    }, { maxWait: 10000, timeout: 20000 });
 
     return NextResponse.json(
       {

@@ -151,152 +151,156 @@ export async function POST(request: NextRequest) {
       ([product_id, qty]) => ({ product_id, qty })
     );
 
-    const createdTx = await prisma.$transaction(async (tx) => {
-      const productIds = aggregatedItems.map((i) => i.product_id);
-      const products = await tx.products.findMany({
-        where: { id: { in: productIds } },
-      });
-      const productMap = new Map(products.map((p) => [p.id, p]));
-
-      let grandTotal = 0;
-      const lineItems: Array<{
-        product_id: string;
-        qty: number;
-        unit_price: number;
-        cost_price: number;
-        subtotal: number;
-        name: string;
-      }> = [];
-
-      for (const item of aggregatedItems) {
-        const product = productMap.get(item.product_id);
-        if (!product || product.is_archived) {
-          throw new Error("STOCK_ERR:Produk tidak ditemukan atau sudah diarsipkan.");
-        }
-        const subtotal = product.sell_price * item.qty;
-        grandTotal += subtotal;
-        lineItems.push({
-          product_id: product.id,
-          qty: item.qty,
-          unit_price: product.sell_price,
-          cost_price: product.cost_price,
-          subtotal,
-          name: product.name,
+    const createdTxId = await prisma.$transaction(
+      async (tx) => {
+        const productIds = aggregatedItems.map((i) => i.product_id);
+        const products = await tx.products.findMany({
+          where: { id: { in: productIds } },
         });
-      }
+        const productMap = new Map(products.map((p) => [p.id, p]));
 
-      if (payment_method === "CASH") {
-        if (cash_received === undefined || cash_received < grandTotal) {
-          throw new Error("PAYMENT_ERR:Uang tunai yang diterima harus mencukupi total pembayaran.");
+        let grandTotal = 0;
+        const lineItems: Array<{
+          product_id: string;
+          qty: number;
+          unit_price: number;
+          cost_price: number;
+          subtotal: number;
+          name: string;
+        }> = [];
+
+        for (const item of aggregatedItems) {
+          const product = productMap.get(item.product_id);
+          if (!product || product.is_archived) {
+            throw new Error("STOCK_ERR:Produk tidak ditemukan atau sudah diarsipkan.");
+          }
+          const subtotal = product.sell_price * item.qty;
+          grandTotal += subtotal;
+          lineItems.push({
+            product_id: product.id,
+            qty: item.qty,
+            unit_price: product.sell_price,
+            cost_price: product.cost_price,
+            subtotal,
+            name: product.name,
+          });
         }
-      } else if (payment_confirmed !== true) {
-        throw new Error("PAYMENT_ERR:Konfirmasi penerimaan pembayaran QRIS wajib diberikan.");
-      }
 
-      // Atomic stock decrement with race-condition guard (current_stock >= qty)
-      for (const item of aggregatedItems) {
-        const product = productMap.get(item.product_id);
-        if (!product || product.is_archived) {
-          throw new Error(
-            `STOCK_ERR:Produk tidak ditemukan atau sudah diarsipkan.`
-          );
+        if (payment_method === "CASH") {
+          if (cash_received === undefined || cash_received < grandTotal) {
+            throw new Error("PAYMENT_ERR:Uang tunai yang diterima harus mencukupi total pembayaran.");
+          }
+        } else if (payment_confirmed !== true) {
+          throw new Error("PAYMENT_ERR:Konfirmasi penerimaan pembayaran QRIS wajib diberikan.");
         }
 
-        const updated = await tx.products.updateMany({
-          where: {
-            id: product.id,
-            is_archived: false,
-            current_stock: { gte: item.qty },
-          },
+        // Atomic stock decrement with race-condition guard (current_stock >= qty)
+        for (const item of aggregatedItems) {
+          const product = productMap.get(item.product_id);
+          if (!product || product.is_archived) {
+            throw new Error(
+              `STOCK_ERR:Produk tidak ditemukan atau sudah diarsipkan.`
+            );
+          }
+
+          const updated = await tx.products.updateMany({
+            where: {
+              id: product.id,
+              is_archived: false,
+              current_stock: { gte: item.qty },
+            },
+            data: {
+              current_stock: { decrement: item.qty },
+            },
+          });
+
+          if (updated.count === 0) {
+            throw new Error(
+              `STOCK_ERR:Stok "${product.name}" tidak mencukupi (tersedia ${product.current_stock} ${product.unit}, diminta ${item.qty}).`
+            );
+          }
+        }
+
+        const code = generateTransactionCode("POS");
+
+        const transaction = await tx.transactions.create({
           data: {
-            current_stock: { decrement: item.qty },
-          },
-        });
-
-        if (updated.count === 0) {
-          throw new Error(
-            `STOCK_ERR:Stok "${product.name}" tidak mencukupi (tersedia ${product.current_stock} ${product.unit}, diminta ${item.qty}).`
-          );
-        }
-
-      }
-
-      const code = generateTransactionCode("POS");
-
-      const transaction = await tx.transactions.create({
-        data: {
-          code,
-          type: "sale",
-          source,
-          payment_method,
-          cash_received: payment_method === "CASH" ? cash_received : null,
-          change_amount:
-            payment_method === "CASH" ? (cash_received ?? 0) - grandTotal : null,
-          payment_confirmed: payment_method === "QRIS" ? true : null,
-          idempotency_key,
-          status: "completed",
-          cashier_id: user.id,
-          total: grandTotal,
-        },
-      });
-
-      await tx.transaction_items.createMany({
-        data: lineItems.map((li) => ({
-          transaction_id: transaction.id,
-          product_id: li.product_id,
-          qty: li.qty,
-          unit_price: li.unit_price,
-          cost_price: li.cost_price,
-          subtotal: li.subtotal,
-        })),
-      });
-
-      await tx.stock_movements.createMany({
-        data: lineItems.map((li) => ({
-          product_id: li.product_id,
-          type: "sale",
-          qty_delta: -li.qty,
-          reference_id: transaction.id,
-          reason: note
-            ? `Penjualan POS (${source}/${payment_method}) - ${note}`
-            : `Penjualan POS (${source}/${payment_method})`,
-          user_id: user.id,
-        })),
-      });
-
-      await recordAuditLog(
-        {
-          userId: user.id,
-          action: "CREATE_POS_SALE",
-          entity: "transactions",
-          entityId: transaction.id,
-          afterJson: {
-            code: transaction.code,
+            code,
+            type: "sale",
             source,
             payment_method,
-            total: grandTotal,
             cash_received: payment_method === "CASH" ? cash_received : null,
             change_amount:
               payment_method === "CASH" ? (cash_received ?? 0) - grandTotal : null,
             payment_confirmed: payment_method === "QRIS" ? true : null,
-            items: lineItems,
+            idempotency_key,
+            status: "completed",
+            cashier_id: user.id,
+            total: grandTotal,
           },
-          metadata: note ? { note } : undefined,
-        },
-        tx
-      );
+        });
 
-      return tx.transactions.findUnique({
-        where: { id: transaction.id },
-        include: {
-          users: { select: { id: true, name: true, username: true, role: true } },
-          transaction_items: {
-            include: {
-              products: { select: { id: true, sku: true, name: true, unit: true } },
+        await tx.transaction_items.createMany({
+          data: lineItems.map((li) => ({
+            transaction_id: transaction.id,
+            product_id: li.product_id,
+            qty: li.qty,
+            unit_price: li.unit_price,
+            cost_price: li.cost_price,
+            subtotal: li.subtotal,
+          })),
+        });
+
+        await tx.stock_movements.createMany({
+          data: lineItems.map((li) => ({
+            product_id: li.product_id,
+            type: "sale",
+            qty_delta: -li.qty,
+            reference_id: transaction.id,
+            reason: note
+              ? `Penjualan POS (${source}/${payment_method}) - ${note}`
+              : `Penjualan POS (${source}/${payment_method})`,
+            user_id: user.id,
+          })),
+        });
+
+        await recordAuditLog(
+          {
+            userId: user.id,
+            action: "CREATE_POS_SALE",
+            entity: "transactions",
+            entityId: transaction.id,
+            afterJson: {
+              code: transaction.code,
+              source,
+              payment_method,
+              total: grandTotal,
+              cash_received: payment_method === "CASH" ? cash_received : null,
+              change_amount:
+                payment_method === "CASH" ? (cash_received ?? 0) - grandTotal : null,
+              payment_confirmed: payment_method === "QRIS" ? true : null,
+              items: lineItems,
             },
+            metadata: note ? { note } : undefined,
+          },
+          tx
+        );
+
+        return transaction.id;
+      },
+      { maxWait: 10000, timeout: 20000 }
+    );
+
+    const createdTx = await prisma.transactions.findUnique({
+      where: { id: createdTxId },
+      include: {
+        users: { select: { id: true, name: true, username: true, role: true } },
+        transaction_items: {
+          include: {
+            products: { select: { id: true, sku: true, name: true, unit: true } },
           },
         },
-      });
+      },
     });
 
     return NextResponse.json({ data: createdTx }, { status: 201 });

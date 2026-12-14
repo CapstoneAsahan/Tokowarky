@@ -46,38 +46,41 @@ export async function PATCH(
 
     const { product_ids, ...updateFields } = parsed.data;
 
-    const updated = await prisma.$transaction(async (tx) => {
-      await tx.suppliers.update({
-        where: { id },
-        data: updateFields,
-      });
-
-      if (product_ids !== undefined) {
-        await tx.product_suppliers.deleteMany({
-          where: { supplier_id: id },
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.suppliers.update({
+          where: { id },
+          data: updateFields,
         });
-        if (product_ids.length > 0) {
-          await tx.product_suppliers.createMany({
-            data: product_ids.map((pid) => ({
-              product_id: pid,
-              supplier_id: id,
-              is_primary: true,
-            })),
-            skipDuplicates: true,
-          });
-        }
-      }
 
-      return tx.suppliers.findUnique({
-        where: { id },
-        include: {
-          product_suppliers: {
-            include: {
-              products: { select: { id: true, sku: true, name: true, unit: true } },
-            },
+        if (product_ids !== undefined) {
+          await tx.product_suppliers.deleteMany({
+            where: { supplier_id: id },
+          });
+          if (product_ids.length > 0) {
+            await tx.product_suppliers.createMany({
+              data: product_ids.map((pid) => ({
+                product_id: pid,
+                supplier_id: id,
+                is_primary: true,
+              })),
+              skipDuplicates: true,
+            });
+          }
+        }
+      },
+      { maxWait: 10000, timeout: 20000 }
+    );
+
+    const updated = await prisma.suppliers.findUnique({
+      where: { id },
+      include: {
+        product_suppliers: {
+          include: {
+            products: { select: { id: true, sku: true, name: true, unit: true } },
           },
         },
-      });
+      },
     });
 
     await recordAuditLog({

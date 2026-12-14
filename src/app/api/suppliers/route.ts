@@ -63,38 +63,43 @@ export async function POST(request: NextRequest) {
 
     const { product_ids, ...supplierData } = parsed.data;
 
-    const created = await prisma.$transaction(async (tx) => {
-      const sup = await tx.suppliers.create({
-        data: {
-          name: supplierData.name,
-          contact: supplierData.contact || null,
-          lead_time_days: supplierData.lead_time_days,
-          delivery_days: supplierData.delivery_days || null,
-          notes: supplierData.notes || null,
-        },
-      });
-
-      if (product_ids && product_ids.length > 0) {
-        await tx.product_suppliers.createMany({
-          data: product_ids.map((pid) => ({
-            product_id: pid,
-            supplier_id: sup.id,
-            is_primary: true,
-          })),
-          skipDuplicates: true,
+    const createdId = await prisma.$transaction(
+      async (tx) => {
+        const sup = await tx.suppliers.create({
+          data: {
+            name: supplierData.name,
+            contact: supplierData.contact || null,
+            lead_time_days: supplierData.lead_time_days,
+            delivery_days: supplierData.delivery_days || null,
+            notes: supplierData.notes || null,
+          },
         });
-      }
 
-      return tx.suppliers.findUnique({
-        where: { id: sup.id },
-        include: {
-          product_suppliers: {
-            include: {
-              products: { select: { id: true, sku: true, name: true, unit: true } },
-            },
+        if (product_ids && product_ids.length > 0) {
+          await tx.product_suppliers.createMany({
+            data: product_ids.map((pid) => ({
+              product_id: pid,
+              supplier_id: sup.id,
+              is_primary: true,
+            })),
+            skipDuplicates: true,
+          });
+        }
+
+        return sup.id;
+      },
+      { maxWait: 10000, timeout: 20000 }
+    );
+
+    const created = await prisma.suppliers.findUnique({
+      where: { id: createdId },
+      include: {
+        product_suppliers: {
+          include: {
+            products: { select: { id: true, sku: true, name: true, unit: true } },
           },
         },
-      });
+      },
     });
 
     await recordAuditLog({
