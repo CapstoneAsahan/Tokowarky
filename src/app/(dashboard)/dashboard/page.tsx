@@ -7,7 +7,6 @@ import {
   ShoppingBag,
   AlertTriangle,
   Package,
-  ArrowUpRight,
   RefreshCw,
   MessageCircle,
   Store,
@@ -147,12 +146,6 @@ export default function DashboardPage() {
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
             Segarkan
           </Button>
-          <Link href="/pos">
-            <Button size="sm">
-              Buka Kasir POS
-              <ArrowUpRight className="h-4 w-4" />
-            </Button>
-          </Link>
         </div>
       </div>
 

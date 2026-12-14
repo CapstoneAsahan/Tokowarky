@@ -13,7 +13,9 @@ import {
   YAxis,
   type TooltipProps,
 } from "recharts";
+import { CalendarDays, CalendarRange, Clock } from "lucide-react";
 import { Button, Card } from "@/components/ui/primitives";
+import { FilterDropdown } from "@/components/ui/filter-dropdown";
 import { apiClient } from "@/lib/api-client";
 import { formatRupiah } from "@/lib/utils";
 import {
@@ -267,37 +269,33 @@ export function SalesAreaChart({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2" aria-label="Filter grafik penjualan">
-          <label className="sr-only" htmlFor="sales-granularity">
-            Periode grafik
-          </label>
-          <select
-            id="sales-granularity"
+          <FilterDropdown
+            ariaLabel="Periode grafik"
             value={granularity}
-            onChange={(event) => {
-              const next = event.target.value as SalesGranularity;
+            defaultValue="daily"
+            onChange={(val) => {
+              const next = val as SalesGranularity;
               setGranularity(next);
               setPeriod(next === "daily" ? "7d" : "6m");
             }}
-            className="h-11 rounded-md border border-input bg-card px-3 text-sm text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-          >
-            <option value="daily">Harian</option>
-            <option value="monthly">Bulanan</option>
-          </select>
-          <label className="sr-only" htmlFor="sales-period">
-            Rentang grafik
-          </label>
-          <select
-            id="sales-period"
+            className="min-w-[132px]"
+            options={[
+              { value: "daily", label: "Harian", icon: CalendarDays },
+              { value: "monthly", label: "Bulanan", icon: CalendarRange },
+            ]}
+          />
+          <FilterDropdown
+            ariaLabel="Rentang grafik"
             value={period}
-            onChange={(event) => setPeriod(event.target.value as SalesPeriod)}
-            className="h-11 max-w-44 rounded-md border border-input bg-card px-3 text-sm text-body focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
-          >
-            {periodOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            defaultValue={granularity === "daily" ? "7d" : "6m"}
+            onChange={(val) => setPeriod(val as SalesPeriod)}
+            className="min-w-[172px]"
+            options={periodOptions.map((option) => ({
+              value: option.value,
+              label: option.label,
+              icon: Clock,
+            }))}
+          />
         </div>
       </div>
 

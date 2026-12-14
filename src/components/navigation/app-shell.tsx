@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { AlertTriangle, ArrowRight, PackageCheck } from "lucide-react";
 import { FloatingPillNavbar } from "./floating-pill-navbar";
 import { MinimalistFloatingSidebar } from "./minimalist-floating-sidebar";
+import { ChatWidget } from "@/components/chat/chat-widget";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ProductColorBadge } from "@/components/ui/product-icon";
 import { Badge, Button } from "@/components/ui/primitives";
@@ -104,6 +105,8 @@ export function AppShell({
       <main className="mx-auto mt-4 md:mt-6 w-full max-w-6xl px-3.5 sm:px-6 md:pl-24">
         {children}
       </main>
+
+      <ChatWidget />
 
       {/* Global Low-Stock Alert Bottom Sheet */}
       <BottomSheet

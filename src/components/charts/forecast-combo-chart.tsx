@@ -15,6 +15,7 @@ import {
 } from "recharts";
 import { AlertTriangle, CheckCircle2, Info, PackageCheck, Truck } from "lucide-react";
 import { Badge, Card } from "@/components/ui/primitives";
+import { FilterDropdown } from "@/components/ui/filter-dropdown";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 
 export interface ForecastSkuOption {
@@ -146,50 +147,48 @@ export function ForecastComboChart({ options }: ForecastComboChartProps) {
     options[0]?.productId ?? ""
   );
   const [detail, setDetail] = useState<ForecastDetailPayload | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loadedProductId, setLoadedProductId] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!options.length) {
-      setSelectedProductId("");
-      return;
-    }
-    const stillExists = options.some(
-      (opt) => opt.productId === selectedProductId
-    );
-    if (!stillExists) {
-      setSelectedProductId(options[0].productId);
-    }
-  }, [options, selectedProductId]);
+  const effectiveProductId = options.some(
+    (opt) => opt.productId === selectedProductId
+  )
+    ? selectedProductId
+    : (options[0]?.productId ?? "");
+
+  const loading =
+    Boolean(effectiveProductId) &&
+    loadedProductId !== effectiveProductId &&
+    !error;
 
   useEffect(() => {
-    if (!selectedProductId) return;
+    if (!effectiveProductId) return;
     let active = true;
-    setLoading(true);
-    setError(null);
 
     apiClient
       .get<{ data: ForecastDetailPayload }>("/api/forecasts/detail", {
-        params: { productId: selectedProductId },
+        params: { productId: effectiveProductId },
       })
       .then(({ data: res }) => {
-        if (active) setDetail(res.data);
+        if (active) {
+          setError(null);
+          setDetail(res.data);
+          setLoadedProductId(effectiveProductId);
+        }
       })
       .catch((err) => {
         if (active) {
           setError(
             getApiErrorMessage(err, "Gagal memuat grafik perkiraan produk.")
           );
+          setLoadedProductId(effectiveProductId);
         }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
       });
 
     return () => {
       active = false;
     };
-  }, [selectedProductId]);
+  }, [effectiveProductId]);
 
   if (!options.length) return null;
 
@@ -236,24 +235,33 @@ export function ForecastComboChart({ options }: ForecastComboChartProps) {
         </div>
 
         <div className="w-full sm:w-72">
-          <label
-            htmlFor="forecast-sku-select"
-            className="mb-1 block text-xs font-medium text-slate-600"
-          >
+          <span className="mb-1 block text-xs font-medium text-slate-600">
             Pilih Produk (SKU)
-          </label>
-          <select
-            id="forecast-sku-select"
-            value={selectedProductId}
-            onChange={(e) => setSelectedProductId(e.target.value)}
-            className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          >
-            {options.map((opt) => (
-              <option key={opt.productId} value={opt.productId}>
-                {opt.name} ({opt.sku})
-              </option>
-            ))}
-          </select>
+          </span>
+          <FilterDropdown
+            ariaLabel="Pilih Produk (SKU)"
+            value={effectiveProductId}
+            defaultValue={effectiveProductId}
+            searchable
+            searchPlaceholder="Cari nama produk atau SKU..."
+            align="right"
+            className="w-full"
+            onChange={(val) => {
+              setError(null);
+              setSelectedProductId(val);
+            }}
+            options={options.map((opt) => ({
+              value: opt.productId,
+              label: opt.name,
+              description: opt.sku,
+              dotClassName:
+                opt.status === "KRITIS"
+                  ? "bg-red-500"
+                  : opt.status === "WASPADA"
+                  ? "bg-slate-900"
+                  : "bg-emerald-500",
+            }))}
+          />
         </div>
       </div>
 
