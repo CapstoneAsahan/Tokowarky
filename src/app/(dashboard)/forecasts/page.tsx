@@ -14,10 +14,12 @@ import {
 import { toast } from "sonner";
 import { Button, Card, Input, Badge } from "@/components/ui/primitives";
 import { FilterDropdown } from "@/components/ui/filter-dropdown";
+import { ForecastComboChart } from "@/components/charts/forecast-combo-chart";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
 
 interface Forecast {
   id: string;
+  productId: string;
   tanggalPrediksi: string;
   stokSaatIni: number;
   prediksi7Hari: number;
@@ -286,6 +288,24 @@ export default function ForecastsPage() {
   const criticalCount = forecasts.filter(
     (forecast) => forecast.status === "KRITIS"
   ).length;
+  const skuOptions = useMemo(
+    () => [
+      ...forecasts.map((f) => ({
+        productId: f.productId,
+        sku: f.products.sku,
+        name: f.products.name,
+        unit: f.products.unit,
+        status: f.status,
+      })),
+      ...unavailableProducts.map((p) => ({
+        productId: p.id,
+        sku: p.sku,
+        name: p.name,
+        unit: p.unit,
+      })),
+    ],
+    [forecasts, unavailableProducts]
+  );
 
   return (
     <div className="space-y-6">
@@ -427,6 +447,8 @@ export default function ForecastsPage() {
         </Card>
       ) : (
         <>
+          <ForecastComboChart options={skuOptions} />
+
           {forecasts.length > 0 && (
             <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-700">
               <p>
