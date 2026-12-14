@@ -13,7 +13,16 @@ import {
   YAxis,
   type TooltipProps,
 } from "recharts";
-import { AlertTriangle, CheckCircle2, Info, PackageCheck, Truck } from "lucide-react";
+import {
+  AlertTriangle,
+  CalendarClock,
+  CheckCircle2,
+  Info,
+  PackageCheck,
+  TrendingDown,
+  TrendingUp,
+  Truck,
+} from "lucide-react";
 import { Badge, Card } from "@/components/ui/primitives";
 import { FilterDropdown } from "@/components/ui/filter-dropdown";
 import { apiClient, getApiErrorMessage } from "@/lib/api-client";
@@ -33,6 +42,13 @@ interface ChartPoint {
   lower: number | null;
   upper: number | null;
   band: [number, number] | null;
+}
+
+interface DepletionPoint {
+  day: number;
+  date: string;
+  projectedStock: number;
+  dailyDemand: number;
 }
 
 interface ForecastDetailPayload {
@@ -55,16 +71,22 @@ interface ForecastDetailPayload {
   } | null;
   insight: {
     predicted7dTotal: number;
+    avgDailyDemand: number;
     currentStock: number;
+    minStock: number;
     reorderPoint: number;
     recommendedOrderQty: number;
     supplierName: string | null;
+    supplierDeliveryDays: string | null;
     leadTimeDays: number;
     orderInDays: number;
     recommendedOrderDate: string;
+    daysUntilMinStock: number | null;
     daysUntilStockout: number | null;
+    estStockoutDate: string | null;
   };
   chartSeries: ChartPoint[];
+  depletionSeries: DepletionPoint[];
 }
 
 interface ForecastComboChartProps {
@@ -142,7 +164,44 @@ function CustomForecastTooltip({
   );
 }
 
+function CustomDepletionTooltip({
+  active,
+  payload,
+  unit,
+}: TooltipProps<number, string> & { unit: string }) {
+  if (!active || !payload?.length) return null;
+  const point = payload[0]?.payload as DepletionPoint | undefined;
+  if (!point) return null;
+
+  return (
+    <div className="min-w-48 rounded-lg bg-slate-900 px-3 py-2.5 text-white shadow-lg">
+      <p className="text-xs font-medium text-slate-300">
+        {point.day === 0
+          ? `Hari Ini (${formatLongDate(point.date)})`
+          : `Hari +${point.day} (${formatLongDate(point.date)})`}
+      </p>
+      <div className="mt-1.5 space-y-1 text-xs">
+        <p className="flex items-center justify-between gap-4">
+          <span className="text-sky-300">Estimasi Sisa Stok</span>
+          <span className="font-semibold tabular-nums">
+            {point.projectedStock} {unit}
+          </span>
+        </p>
+        {point.day > 0 && (
+          <p className="flex items-center justify-between gap-4">
+            <span className="text-amber-300">Perkiraan Keluar</span>
+            <span className="font-semibold tabular-nums">
+              -{point.dailyDemand} {unit}
+            </span>
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function ForecastComboChart({ options }: ForecastComboChartProps) {
+  const [chartTab, setChartTab] = useState<"demand" | "depletion">("demand");
   const [selectedProductId, setSelectedProductId] = useState<string>(
     options[0]?.productId ?? ""
   );
@@ -265,7 +324,68 @@ export function ForecastComboChart({ options }: ForecastComboChartProps) {
         </div>
       </div>
 
-      <div className="mt-5">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+        <div className="inline-flex rounded-full border border-slate-200 bg-slate-50 p-1">
+          <button
+            type="button"
+            onClick={() => setChartTab("demand")}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              chartTab === "demand"
+                ? "bg-primary text-white shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <TrendingUp className="h-3.5 w-3.5" />
+            Permintaan (7 Hari)
+          </button>
+          <button
+            type="button"
+            onClick={() => setChartTab("depletion")}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              chartTab === "depletion"
+                ? "bg-primary text-white shadow-sm"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <TrendingDown className="h-3.5 w-3.5" />
+            Simulasi Penurunan Stok (14 Hari)
+          </button>
+        </div>
+
+        {insight && (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-600 tabular-nums">
+              Rata-rata keluar:{" "}
+              <strong className="text-slate-900">
+                {insight.avgDailyDemand} {unit}/hari
+              </strong>
+            </span>
+            <span
+              className={`rounded-lg border px-2.5 py-1 font-medium tabular-nums ${
+                insight.currentStock <= 0 ||
+                (insight.daysUntilStockout !== null &&
+                  insight.daysUntilStockout <= 7)
+                  ? "border-rose-200 bg-rose-50 text-rose-700"
+                  : (insight.daysUntilStockout !== null &&
+                      insight.daysUntilStockout <= 14) ||
+                    insight.currentStock <= insight.minStock
+                  ? "border-amber-200 bg-amber-50 text-amber-800"
+                  : "border-emerald-200 bg-emerald-50 text-emerald-700"
+              }`}
+            >
+              {insight.currentStock <= 0 || insight.daysUntilStockout === 0
+                ? "Stok sudah habis"
+                : insight.daysUntilStockout !== null
+                ? `Estimasi habis: ${insight.daysUntilStockout} hari lagi`
+                : insight.currentStock <= insight.minStock
+                ? "Stok di bawah batas minimum"
+                : "Stok aman (>90 hari)"}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-4">
         {loading ? (
           <div className="flex h-72 items-center justify-center rounded-xl border border-dashed border-slate-200 text-sm text-slate-500">
             Memuat grafik permintaan produk...
@@ -276,98 +396,278 @@ export function ForecastComboChart({ options }: ForecastComboChartProps) {
           </div>
         ) : detail ? (
           <>
-            <div className="mb-3 flex flex-wrap items-center gap-4 text-xs text-slate-600">
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-0.5 w-4 bg-teal-600" />
-                Penjualan Aktual (14 hari)
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-amber-500" />
-                Perkiraan 7 Hari ke Depan
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block h-2.5 w-4 rounded-sm bg-amber-200/70" />
-                Rentang Perkiraan
-              </span>
-              {insight && (
-                <span className="flex items-center gap-1.5">
-                  <span className="inline-block h-0.5 w-4 border-t-2 border-dotted border-rose-500" />
-                  Batas Aman Stok ({insight.reorderPoint} {unit})
-                </span>
-              )}
-            </div>
-
-            <div className="h-72 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart
-                  data={detail.chartSeries}
-                  margin={{ top: 10, right: 16, left: -12, bottom: 0 }}
-                >
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="#e2e8f0"
-                  />
-                  <XAxis
-                    dataKey="date"
-                    tickFormatter={formatShortDate}
-                    tick={{ fontSize: 11, fill: "#64748b" }}
-                    tickLine={false}
-                    axisLine={{ stroke: "#e2e8f0" }}
-                    minTickGap={20}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    tick={{ fontSize: 11, fill: "#64748b" }}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <Tooltip
-                    content={<CustomForecastTooltip unit={unit} />}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="band"
-                    stroke="none"
-                    fill="#fde68a"
-                    fillOpacity={0.45}
-                    connectNulls={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="actual"
-                    stroke="#0d9488"
-                    strokeWidth={2.5}
-                    dot={{ r: 2.5, fill: "#0d9488" }}
-                    activeDot={{ r: 5 }}
-                    connectNulls={false}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="forecast"
-                    stroke="#f59e0b"
-                    strokeWidth={2.5}
-                    strokeDasharray="5 5"
-                    dot={{ r: 3, fill: "#f59e0b" }}
-                    activeDot={{ r: 5 }}
-                    connectNulls={false}
-                  />
-                  {insight && insight.reorderPoint > 0 && (
-                    <ReferenceLine
-                      y={insight.reorderPoint}
-                      stroke="#f43f5e"
-                      strokeDasharray="3 3"
-                      label={{
-                        value: `Batas Aman (${insight.reorderPoint})`,
-                        position: "insideTopRight",
-                        fill: "#e11d48",
-                        fontSize: 11,
-                      }}
-                    />
+            {chartTab === "demand" ? (
+              <>
+                <div className="mb-3 flex flex-wrap items-center gap-4 text-xs text-slate-600">
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block h-0.5 w-4 bg-teal-600" />
+                    Penjualan Aktual (14 hari)
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-amber-500" />
+                    Perkiraan 7 Hari ke Depan
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-4 rounded-sm bg-amber-200/70" />
+                    Rentang Perkiraan
+                  </span>
+                  {insight && (
+                    <span className="flex items-center gap-1.5">
+                      <span className="inline-block h-0.5 w-4 border-t-2 border-dotted border-rose-500" />
+                      Batas Aman Stok ({insight.reorderPoint} {unit})
+                    </span>
                   )}
-                </ComposedChart>
-              </ResponsiveContainer>
-            </div>
+                </div>
+
+                <div className="h-72 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart
+                      data={detail.chartSeries}
+                      margin={{ top: 10, right: 16, left: -12, bottom: 0 }}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        vertical={false}
+                        stroke="#e2e8f0"
+                      />
+                      <XAxis
+                        dataKey="date"
+                        tickFormatter={formatShortDate}
+                        tick={{ fontSize: 11, fill: "#64748b" }}
+                        tickLine={false}
+                        axisLine={{ stroke: "#e2e8f0" }}
+                        minTickGap={20}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        tick={{ fontSize: 11, fill: "#64748b" }}
+                        tickLine={false}
+                        axisLine={false}
+                      />
+                      <Tooltip
+                        content={<CustomForecastTooltip unit={unit} />}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="band"
+                        stroke="none"
+                        fill="#fde68a"
+                        fillOpacity={0.45}
+                        connectNulls={false}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="actual"
+                        stroke="#0d9488"
+                        strokeWidth={2.5}
+                        dot={{ r: 2.5, fill: "#0d9488" }}
+                        activeDot={{ r: 5 }}
+                        connectNulls={false}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey="forecast"
+                        stroke="#f59e0b"
+                        strokeWidth={2.5}
+                        strokeDasharray="5 5"
+                        dot={{ r: 3, fill: "#f59e0b" }}
+                        activeDot={{ r: 5 }}
+                        connectNulls={false}
+                      />
+                      {insight && insight.reorderPoint > 0 && (
+                        <ReferenceLine
+                          y={insight.reorderPoint}
+                          stroke="#f43f5e"
+                          strokeDasharray="3 3"
+                          label={{
+                            value: `Batas Aman (${insight.reorderPoint})`,
+                            position: "insideTopRight",
+                            fill: "#e11d48",
+                            fontSize: 11,
+                          }}
+                        />
+                      )}
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </div>
+              </>
+            ) : (
+              <>
+                {insight && (
+                  <div className="mb-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+                      <p className="text-[11px] font-medium text-slate-500">
+                        Stok Saat Ini
+                      </p>
+                      <p className="mt-0.5 text-base font-bold text-slate-900 tabular-nums">
+                        {insight.currentStock}{" "}
+                        <span className="text-xs font-normal text-slate-500">
+                          {unit}
+                        </span>
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+                      <p className="text-[11px] font-medium text-slate-500">
+                        Batas Reorder (ROP)
+                      </p>
+                      <p className="mt-0.5 text-base font-bold text-amber-700 tabular-nums">
+                        {insight.reorderPoint}{" "}
+                        <span className="text-xs font-normal text-slate-500">
+                          {unit}
+                        </span>
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+                      <p className="text-[11px] font-medium text-slate-500">
+                        Sentuh Stok Min ({detail.product.minStock})
+                      </p>
+                      <p className="mt-0.5 text-base font-bold text-slate-900 tabular-nums">
+                        {insight.daysUntilMinStock === 0
+                          ? "Sudah lewat"
+                          : insight.daysUntilMinStock !== null
+                          ? `${insight.daysUntilMinStock} hari lagi`
+                          : "> 90 hari"}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
+                      <p className="text-[11px] font-medium text-slate-500">
+                        Perkiraan Habis
+                      </p>
+                      <p
+                        className={`mt-0.5 text-base font-bold tabular-nums ${
+                          insight.currentStock <= 0 ||
+                          (insight.daysUntilStockout !== null &&
+                            insight.daysUntilStockout <= 7)
+                            ? "text-rose-600"
+                            : insight.daysUntilStockout !== null &&
+                              insight.daysUntilStockout <= 14
+                            ? "text-amber-700"
+                            : "text-emerald-700"
+                        }`}
+                      >
+                        {insight.currentStock <= 0 ||
+                        insight.daysUntilStockout === 0
+                          ? "Habis"
+                          : insight.daysUntilStockout !== null
+                          ? `${insight.daysUntilStockout} hari`
+                          : "> 90 hari"}
+                      </p>
+                      {insight.estStockoutDate &&
+                        insight.daysUntilStockout !== 0 && (
+                          <p className="text-[11px] text-slate-500">
+                            {formatShortDate(insight.estStockoutDate)}
+                          </p>
+                        )}
+                    </div>
+                  </div>
+                )}
+
+                <div className="mb-3 flex flex-wrap items-center gap-4 text-xs text-slate-600">
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block h-2.5 w-4 rounded-sm bg-blue-500/25 border border-primary" />
+                    Proyeksi Sisa Stok (14 Hari)
+                  </span>
+                  {insight && (
+                    <span className="flex items-center gap-1.5">
+                      <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-amber-500" />
+                      Batas Aman / Reorder ({insight.reorderPoint} {unit})
+                    </span>
+                  )}
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-block h-0.5 w-4 border-t-2 border-dotted border-rose-500" />
+                    Stok Minimum ({detail.product.minStock} {unit})
+                  </span>
+                </div>
+
+                <div className="h-72 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <ComposedChart
+                      data={detail.depletionSeries ?? []}
+                      margin={{ top: 10, right: 16, left: -12, bottom: 0 }}
+                    >
+                      <defs>
+                        <linearGradient
+                          id="depletionFill"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="1"
+                        >
+                          <stop
+                            offset="5%"
+                            stopColor="#2563eb"
+                            stopOpacity={0.28}
+                          />
+                          <stop
+                            offset="95%"
+                            stopColor="#2563eb"
+                            stopOpacity={0.02}
+                          />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        vertical={false}
+                        stroke="#e2e8f0"
+                      />
+                      <XAxis
+                        dataKey="date"
+                        tickFormatter={formatShortDate}
+                        tick={{ fontSize: 11, fill: "#64748b" }}
+                        tickLine={false}
+                        axisLine={{ stroke: "#e2e8f0" }}
+                        minTickGap={16}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        tick={{ fontSize: 11, fill: "#64748b" }}
+                        tickLine={false}
+                        axisLine={false}
+                      />
+                      <Tooltip
+                        content={<CustomDepletionTooltip unit={unit} />}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="projectedStock"
+                        stroke="#2563eb"
+                        strokeWidth={2.5}
+                        fill="url(#depletionFill)"
+                        dot={{ r: 3, fill: "#2563eb" }}
+                        activeDot={{ r: 5 }}
+                      />
+                      {insight && insight.reorderPoint > 0 && (
+                        <ReferenceLine
+                          y={insight.reorderPoint}
+                          stroke="#f59e0b"
+                          strokeDasharray="5 5"
+                          label={{
+                            value: `Reorder (${insight.reorderPoint})`,
+                            position: "insideTopRight",
+                            fill: "#b45309",
+                            fontSize: 11,
+                          }}
+                        />
+                      )}
+                      {detail.product.minStock > 0 && (
+                        <ReferenceLine
+                          y={detail.product.minStock}
+                          stroke="#f43f5e"
+                          strokeDasharray="3 3"
+                          ifOverflow="extendDomain"
+                          label={{
+                            value: `Stok Min (${detail.product.minStock})`,
+                            position: "insideBottomRight",
+                            fill: "#e11d48",
+                            fontSize: 11,
+                          }}
+                        />
+                      )}
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </div>
+              </>
+            )}
 
             {insight && (
               <div
@@ -430,7 +730,11 @@ export function ForecastComboChart({ options }: ForecastComboChartProps) {
                           <strong>
                             {insight.supplierName ?? "Belum ditautkan"}
                           </strong>{" "}
-                          (estimasi kirim {insight.leadTimeDays} hari)
+                          (kirim {insight.leadTimeDays} hari
+                          {insight.supplierDeliveryDays
+                            ? ` · ${insight.supplierDeliveryDays}`
+                            : ""}
+                          )
                         </span>
                         <span className="flex items-center gap-1.5">
                           <PackageCheck className="h-3.5 w-3.5" />
@@ -439,6 +743,17 @@ export function ForecastComboChart({ options }: ForecastComboChartProps) {
                             {insight.reorderPoint} {unit}
                           </strong>
                         </span>
+                        {insight.estStockoutDate && (
+                          <span className="flex items-center gap-1.5">
+                            <CalendarClock className="h-3.5 w-3.5" />
+                            Perkiraan Habis:{" "}
+                            <strong>
+                              {insight.daysUntilStockout === 0
+                                ? "Stok sudah habis hari ini"
+                                : `${formatLongDate(insight.estStockoutDate)} (${insight.daysUntilStockout} hari lagi)`}
+                            </strong>
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>

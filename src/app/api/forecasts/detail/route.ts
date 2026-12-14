@@ -81,6 +81,7 @@ export async function GET(request: Request) {
                   select: {
                     name: true,
                     lead_time_days: true,
+                    delivery_days: true,
                     is_active: true,
                   },
                 },
@@ -245,28 +246,85 @@ export async function GET(request: Request) {
       });
     }
 
-    // Simulasi kapan stok menyentuh reorder point / habis
+    // Simulasi penurunan stok harian hingga 90 hari (mengadopsi logika predict.py)
+    // serta kurva simulasi 14 hari ke depan untuk visualisasi dashboard.
+    const forecastBaseDate = forecast
+      ? toJakartaDateString(forecast.tanggalPrediksi)
+      : todayStr;
+    const fallbackDaily = avgDailyDemand > 0 ? Number(avgDailyDemand.toFixed(2)) : 0;
+
     let simStock = product.current_stock;
-    let daysUntilStockout: number | null = null;
-    let daysUntilReorder = 7;
-    for (let i = 0; i < dailyForecasts.length; i += 1) {
-      simStock -= dailyForecasts[i].forecast;
-      if (simStock <= reorderPoint && daysUntilReorder === 7) {
-        daysUntilReorder = i + 1;
+    let daysUntilStockout: number | null =
+      product.current_stock <= 0 ? 0 : null;
+    let daysUntilMinStock: number | null =
+      product.current_stock <= product.min_stock ? 0 : null;
+    let daysUntilReorder: number | null =
+      product.current_stock <= reorderPoint ? 0 : null;
+
+    const depletionSeries: Array<{
+      day: number;
+      date: string;
+      projectedStock: number;
+      dailyDemand: number;
+    }> = [
+      {
+        day: 0,
+        date: forecastBaseDate,
+        projectedStock: product.current_stock,
+        dailyDemand: 0,
+      },
+    ];
+
+    if (fallbackDaily > 0 || dailyForecasts.some((d) => d.forecast > 0)) {
+      for (let d = 1; d <= 90; d += 1) {
+        const demand =
+          d <= dailyForecasts.length
+            ? dailyForecasts[d - 1].forecast
+            : fallbackDaily;
+        simStock = Math.max(0, Number((simStock - demand).toFixed(1)));
+
+        if (d <= 14) {
+          depletionSeries.push({
+            day: d,
+            date: addDays(forecastBaseDate, d),
+            projectedStock: simStock,
+            dailyDemand: Number(demand.toFixed(1)),
+          });
+        }
+
+        if (daysUntilReorder === null && simStock <= reorderPoint) {
+          daysUntilReorder = d;
+        }
+        if (daysUntilMinStock === null && simStock <= product.min_stock) {
+          daysUntilMinStock = d;
+        }
+        if (daysUntilStockout === null && simStock <= 0) {
+          daysUntilStockout = d;
+        }
       }
-      if (simStock <= 0 && daysUntilStockout === null) {
-        daysUntilStockout = i + 1;
+    } else {
+      // Tidak ada proyeksi penjualan -> stok mendatar selama 14 hari
+      for (let d = 1; d <= 14; d += 1) {
+        depletionSeries.push({
+          day: d,
+          date: addDays(forecastBaseDate, d),
+          projectedStock: product.current_stock,
+          dailyDemand: 0,
+        });
       }
     }
 
     const orderInDays =
       product.current_stock <= reorderPoint
         ? 0
-        : Math.max(0, daysUntilReorder - leadTimeDays);
-    const forecastBaseDate = forecast
-      ? toJakartaDateString(forecast.tanggalPrediksi)
-      : todayStr;
+        : daysUntilReorder !== null
+          ? Math.max(0, daysUntilReorder - leadTimeDays)
+          : Math.max(0, 7 - leadTimeDays);
     const recommendedOrderDate = addDays(forecastBaseDate, orderInDays);
+    const estStockoutDate =
+      daysUntilStockout !== null
+        ? addDays(forecastBaseDate, daysUntilStockout)
+        : null;
 
     return NextResponse.json({
       data: {
@@ -291,16 +349,22 @@ export async function GET(request: Request) {
           : null,
         insight: {
           predicted7dTotal: total7d,
+          avgDailyDemand: Number(avgDailyDemand.toFixed(1)),
           currentStock: product.current_stock,
+          minStock: product.min_stock,
           reorderPoint,
           recommendedOrderQty: forecast?.saranRestock ?? 0,
           supplierName: primarySupplier?.name ?? null,
+          supplierDeliveryDays: primarySupplier?.delivery_days ?? null,
           leadTimeDays,
           orderInDays,
           recommendedOrderDate,
+          daysUntilMinStock,
           daysUntilStockout,
+          estStockoutDate,
         },
         chartSeries,
+        depletionSeries,
       },
     });
   } catch (error) {

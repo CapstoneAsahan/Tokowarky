@@ -1,5 +1,0 @@
-supabase
-python-dotenv
-statsmodels
-pandas
-numpy
