@@ -1,0 +1,445 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  Area,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+  type TooltipProps,
+} from "recharts";
+import { AlertTriangle, CheckCircle2, Info, PackageCheck, Truck } from "lucide-react";
+import { Badge, Card } from "@/components/ui/primitives";
+import { apiClient, getApiErrorMessage } from "@/lib/api-client";
+
+export interface ForecastSkuOption {
+  productId: string;
+  sku: string;
+  name: string;
+  unit: string;
+  status?: string;
+}
+
+interface ChartPoint {
+  date: string;
+  actual: number | null;
+  forecast: number | null;
+  lower: number | null;
+  upper: number | null;
+  band: [number, number] | null;
+}
+
+interface ForecastDetailPayload {
+  product: {
+    id: string;
+    sku: string;
+    name: string;
+    unit: string;
+    currentStock: number;
+    minStock: number;
+  };
+  forecast: {
+    tanggalPrediksi: string;
+    stokSaatIni: number;
+    prediksi7Hari: number;
+    leadTimeHari: number;
+    safetyStock: number;
+    saranRestock: number;
+    status: string;
+  } | null;
+  insight: {
+    predicted7dTotal: number;
+    currentStock: number;
+    reorderPoint: number;
+    recommendedOrderQty: number;
+    supplierName: string | null;
+    leadTimeDays: number;
+    orderInDays: number;
+    recommendedOrderDate: string;
+    daysUntilStockout: number | null;
+  };
+  chartSeries: ChartPoint[];
+}
+
+interface ForecastComboChartProps {
+  options: ForecastSkuOption[];
+}
+
+function formatShortDate(dateStr: string): string {
+  const d = new Date(`${dateStr}T12:00:00+07:00`);
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "2-digit",
+    month: "short",
+    timeZone: "Asia/Jakarta",
+  }).format(d);
+}
+
+function formatLongDate(dateStr: string): string {
+  const d = new Date(`${dateStr}T12:00:00+07:00`);
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Jakarta",
+  }).format(d);
+}
+
+function CustomForecastTooltip({
+  active,
+  payload,
+  unit,
+}: TooltipProps<number, string> & { unit: string }) {
+  if (!active || !payload || payload.length === 0) return null;
+  const point = payload[0]?.payload as ChartPoint | undefined;
+  if (!point) return null;
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white/95 p-3 text-xs shadow-lg backdrop-blur">
+      <p className="font-semibold text-slate-900">
+        {formatLongDate(point.date)}
+      </p>
+      <div className="mt-1.5 space-y-1 text-slate-700">
+        {point.actual !== null && (
+          <p className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-2 w-2 rounded-full bg-teal-600" />
+              Terjual (Aktual)
+            </span>
+            <span className="font-semibold tabular-nums">
+              {point.actual} {unit}
+            </span>
+          </p>
+        )}
+        {point.forecast !== null && (
+          <p className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block h-2 w-2 rounded-full bg-amber-500" />
+              Perkiraan Keluar
+            </span>
+            <span className="font-semibold tabular-nums">
+              {point.forecast} {unit}
+            </span>
+          </p>
+        )}
+        {point.lower !== null &&
+          point.upper !== null &&
+          point.actual === null && (
+            <p className="flex items-center justify-between gap-4 text-slate-500">
+              <span>Rentang Perkiraan</span>
+              <span className="tabular-nums">
+                {point.lower}–{point.upper} {unit}
+              </span>
+            </p>
+          )}
+      </div>
+    </div>
+  );
+}
+
+export function ForecastComboChart({ options }: ForecastComboChartProps) {
+  const [selectedProductId, setSelectedProductId] = useState<string>(
+    options[0]?.productId ?? ""
+  );
+  const [detail, setDetail] = useState<ForecastDetailPayload | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!options.length) {
+      setSelectedProductId("");
+      return;
+    }
+    const stillExists = options.some(
+      (opt) => opt.productId === selectedProductId
+    );
+    if (!stillExists) {
+      setSelectedProductId(options[0].productId);
+    }
+  }, [options, selectedProductId]);
+
+  useEffect(() => {
+    if (!selectedProductId) return;
+    let active = true;
+    setLoading(true);
+    setError(null);
+
+    apiClient
+      .get<{ data: ForecastDetailPayload }>("/api/forecasts/detail", {
+        params: { productId: selectedProductId },
+      })
+      .then(({ data: res }) => {
+        if (active) setDetail(res.data);
+      })
+      .catch((err) => {
+        if (active) {
+          setError(
+            getApiErrorMessage(err, "Gagal memuat grafik perkiraan produk.")
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedProductId]);
+
+  if (!options.length) return null;
+
+  const unit = detail?.product.unit ?? "unit";
+  const status = detail?.forecast?.status ?? "AMAN";
+  const insight = detail?.insight;
+  const needsRestock = (insight?.recommendedOrderQty ?? 0) > 0;
+
+  const insightAccent =
+    status === "KRITIS" && needsRestock
+      ? {
+          card: "border-slate-200 border-l-4 border-l-rose-500 bg-slate-50/80 text-slate-900",
+          iconBox: "bg-rose-100 text-rose-700",
+          badgeVariant: "danger" as const,
+          badgeLabel: "Perlu Segera Kulakan",
+        }
+      : status === "KRITIS" || status === "WASPADA"
+        ? {
+            card: "border-slate-200 border-l-4 border-l-amber-500 bg-amber-50/40 text-slate-900",
+            iconBox: "bg-amber-100 text-amber-700",
+            badgeVariant: "warning" as const,
+            badgeLabel: needsRestock
+              ? "Siapkan Kulakan"
+              : "Stok Di Bawah Batas Aman",
+          }
+        : {
+            card: "border-slate-200 border-l-4 border-l-teal-500 bg-teal-50/40 text-slate-900",
+            iconBox: "bg-teal-100 text-teal-700",
+            badgeVariant: "success" as const,
+            badgeLabel: "Stok Aman",
+          };
+
+  return (
+    <Card className="p-5 sm:p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="font-display text-lg font-bold text-slate-900">
+            Demand Forecast &amp; Restock Insight
+          </h2>
+          <p className="mt-0.5 text-sm text-slate-600">
+            Bandingkan penjualan 14 hari terakhir dengan perkiraan kebutuhan 7
+            hari ke depan.
+          </p>
+        </div>
+
+        <div className="w-full sm:w-72">
+          <label
+            htmlFor="forecast-sku-select"
+            className="mb-1 block text-xs font-medium text-slate-600"
+          >
+            Pilih Produk (SKU)
+          </label>
+          <select
+            id="forecast-sku-select"
+            value={selectedProductId}
+            onChange={(e) => setSelectedProductId(e.target.value)}
+            className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-800 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          >
+            {options.map((opt) => (
+              <option key={opt.productId} value={opt.productId}>
+                {opt.name} ({opt.sku})
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="mt-5">
+        {loading ? (
+          <div className="flex h-72 items-center justify-center rounded-xl border border-dashed border-slate-200 text-sm text-slate-500">
+            Memuat grafik permintaan produk...
+          </div>
+        ) : error ? (
+          <div className="flex h-72 items-center justify-center rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            {error}
+          </div>
+        ) : detail ? (
+          <>
+            <div className="mb-3 flex flex-wrap items-center gap-4 text-xs text-slate-600">
+              <span className="flex items-center gap-1.5">
+                <span className="inline-block h-0.5 w-4 bg-teal-600" />
+                Penjualan Aktual (14 hari)
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-amber-500" />
+                Perkiraan 7 Hari ke Depan
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="inline-block h-2.5 w-4 rounded-sm bg-amber-200/70" />
+                Rentang Perkiraan
+              </span>
+              {insight && (
+                <span className="flex items-center gap-1.5">
+                  <span className="inline-block h-0.5 w-4 border-t-2 border-dotted border-rose-500" />
+                  Batas Aman Stok ({insight.reorderPoint} {unit})
+                </span>
+              )}
+            </div>
+
+            <div className="h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart
+                  data={detail.chartSeries}
+                  margin={{ top: 10, right: 16, left: -12, bottom: 0 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="#e2e8f0"
+                  />
+                  <XAxis
+                    dataKey="date"
+                    tickFormatter={formatShortDate}
+                    tick={{ fontSize: 11, fill: "#64748b" }}
+                    tickLine={false}
+                    axisLine={{ stroke: "#e2e8f0" }}
+                    minTickGap={20}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{ fontSize: 11, fill: "#64748b" }}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <Tooltip
+                    content={<CustomForecastTooltip unit={unit} />}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="band"
+                    stroke="none"
+                    fill="#fde68a"
+                    fillOpacity={0.45}
+                    connectNulls={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="actual"
+                    stroke="#0d9488"
+                    strokeWidth={2.5}
+                    dot={{ r: 2.5, fill: "#0d9488" }}
+                    activeDot={{ r: 5 }}
+                    connectNulls={false}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="forecast"
+                    stroke="#f59e0b"
+                    strokeWidth={2.5}
+                    strokeDasharray="5 5"
+                    dot={{ r: 3, fill: "#f59e0b" }}
+                    activeDot={{ r: 5 }}
+                    connectNulls={false}
+                  />
+                  {insight && insight.reorderPoint > 0 && (
+                    <ReferenceLine
+                      y={insight.reorderPoint}
+                      stroke="#f43f5e"
+                      strokeDasharray="3 3"
+                      label={{
+                        value: `Batas Aman (${insight.reorderPoint})`,
+                        position: "insideTopRight",
+                        fill: "#e11d48",
+                        fontSize: 11,
+                      }}
+                    />
+                  )}
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+
+            {insight && (
+              <div
+                className={`mt-4 rounded-xl border p-4 ${insightAccent.card}`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${insightAccent.iconBox}`}
+                    >
+                      {status === "KRITIS" && needsRestock ? (
+                        <AlertTriangle className="h-4 w-4" />
+                      ) : status === "KRITIS" || status === "WASPADA" ? (
+                        <Info className="h-4 w-4" />
+                      ) : (
+                        <CheckCircle2 className="h-4 w-4" />
+                      )}
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-bold text-slate-900">
+                          1 Actionable Insight — {detail.product.name}
+                        </span>
+                        <Badge variant={insightAccent.badgeVariant}>
+                          {insightAccent.badgeLabel}
+                        </Badge>
+                      </div>
+                      <p className="mt-1 text-sm leading-relaxed">
+                        Perkiraan permintaan 7 hari ke depan sekitar{" "}
+                        <strong className="tabular-nums">
+                          {insight.predicted7dTotal} {unit}
+                        </strong>
+                        , sedangkan sisa stok di toko saat ini{" "}
+                        <strong className="tabular-nums">
+                          {insight.currentStock} {unit}
+                        </strong>
+                        .{" "}
+                        {insight.recommendedOrderQty > 0 ? (
+                          <>
+                            Disarankan pesan{" "}
+                            <strong className="tabular-nums">
+                              {insight.recommendedOrderQty} {unit}
+                            </strong>{" "}
+                            {insight.orderInDays === 0
+                              ? "hari ini juga"
+                              : `paling lambat ${formatLongDate(insight.recommendedOrderDate)} (${insight.orderInDays} hari lagi)`}
+                            .
+                          </>
+                        ) : (
+                          <>
+                            Stok masih mencukupi untuk kebutuhan 7 hari ke
+                            depan, belum perlu kulakan baru.
+                          </>
+                        )}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-4 text-xs opacity-85">
+                        <span className="flex items-center gap-1.5">
+                          <Truck className="h-3.5 w-3.5" />
+                          Supplier Utama:{" "}
+                          <strong>
+                            {insight.supplierName ?? "Belum ditautkan"}
+                          </strong>{" "}
+                          (estimasi kirim {insight.leadTimeDays} hari)
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                          <PackageCheck className="h-3.5 w-3.5" />
+                          Batas Aman Stok:{" "}
+                          <strong>
+                            {insight.reorderPoint} {unit}
+                          </strong>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </>
+        ) : null}
+      </div>
+    </Card>
+  );
+}

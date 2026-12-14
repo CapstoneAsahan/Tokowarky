@@ -97,3 +97,6 @@ Desktop.ini
 # python
 __pycache__/
 *.py[cod]
+
+# Local action log
+Log_Action.md
