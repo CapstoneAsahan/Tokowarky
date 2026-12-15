@@ -2068,5 +2068,75 @@
     "productId": "PRD-414",
     "category": "Alat Tulis Kantor (ATK) & Lain-lain",
     "name": "Pebisan"
+  },
+  {
+    "productId": "PRD-415",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Aqua Galon"
+  },
+  {
+    "productId": "PRD-416",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Le Minerale Galon"
+  },
+  {
+    "productId": "PRD-417",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Aqua"
+  },
+  {
+    "productId": "PRD-418",
+    "category": "Perlengkapan Rumah Tangga, Pembersih & Popok",
+    "name": "Gas 3 kg"
+  },
+  {
+    "productId": "PRD-419",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Isi Ulang Galon"
+  },
+  {
+    "productId": "PRD-420",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Vit Gelas"
+  },
+  {
+    "productId": "PRD-421",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Elana"
+  },
+  {
+    "productId": "PRD-422",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Le Minerale 330 ml"
+  },
+  {
+    "productId": "PRD-423",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Le Minerale 600 ml"
+  },
+  {
+    "productId": "PRD-424",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Aqua Gelas"
+  },
+  {
+    "productId": "PRD-425",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Vit Botol 550 ml"
+  },
+  {
+    "productId": "PRD-426",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Vit 600 ml"
+  },
+  {
+    "productId": "PRD-427",
+    "category": "Mie Instan & Makanan Ringan / Es Krim",
+    "name": "Jajanan"
+  },
+  {
+    "productId": "PRD-428",
+    "category": "Minuman Kemasan & Serbuk",
+    "name": "Es"
   }
 ]
